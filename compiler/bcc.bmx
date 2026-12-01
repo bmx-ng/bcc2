@@ -193,12 +193,12 @@ If options.applicationSourceUnit And (Not options.sourceModuleName.length Or Not
 	Print "--application-source requires --module and --application-identity"
 	exit_(1)
 End If
+options.RefreshConditionalSymbols()
 If Not options.implicitRuntime And emitC > 1 And emitC <> 4 And emitC <> 5 Then
 	Print "--no-runtime is supported only by standalone C, IR, or interface emission"
 	exit_(1)
 End If
 
-options.RefreshConditionalSymbols()
 TLocale.ConfigureToolchain(["language", "bcc"], locale, options.sdkPath)
 Local result:TCompilerResult = TBlitzMaxCompiler.CompileFile(sourcePath, options)
 If options.verbose Then
