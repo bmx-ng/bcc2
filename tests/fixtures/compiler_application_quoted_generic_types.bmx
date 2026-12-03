@@ -29,6 +29,30 @@ Struct SQuotedPayload
 	Field number:Int
 End Struct
 
+Type TQuotedOrdinaryBase
+	Field label:String = "base"
+
+	Method Marker:Int()
+		Return 1
+	End Method
+
+	Method Dispatch:Int()
+		Return Marker()
+	End Method
+End Type
+
+Type TQuotedGenericDerived<T> Extends TQuotedOrdinaryBase
+	Field value:T
+
+	Method Marker:Int() Override
+		Return 2
+	End Method
+
+	Method ReadLabel:String()
+		Return label
+	End Method
+End Type
+
 Type TQuotedBoundOwner<T>
 	Field stored:T
 

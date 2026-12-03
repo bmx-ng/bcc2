@@ -55,4 +55,14 @@ structOwner.marker = 1
 If structOwner.Echo<Int>(23) <> 23 Then Throw "quoted Struct-owner scalar generic Method failed"
 Local echoedPayload:SQuotedPayload = structOwner.Echo<SQuotedPayload>(structPayload)
 If echoedPayload.number <> 42 Then Throw "quoted Struct-owner value generic Method failed"
+
+Local genericDerived:TQuotedGenericDerived<Int> = New TQuotedGenericDerived<Int>
+Local ordinaryBase:TQuotedOrdinaryBase = genericDerived
+genericDerived.value = 42
+If ordinaryBase.Dispatch() <> 2 Then Throw "ordinary base dispatched to the wrong override"
+If genericDerived.Dispatch() <> 2 Then Throw "generic receiver did not inherit ordinary method"
+If TQuotedGenericDerived<Int>(ordinaryBase) <> genericDerived Then Throw "ordinary-to-generic downcast failed"
+If genericDerived.ReadLabel() <> "base" Then Throw "ordinary base field was not initialized"
+ordinaryBase.label = "updated"
+If genericDerived.ReadLabel() <> "updated" Or genericDerived.value <> 42 Then Throw "ordinary base field layout differs between callers"
 Print "application-quoted-generic-ok"
