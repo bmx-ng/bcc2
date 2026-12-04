@@ -35,6 +35,10 @@ Local returnedStructCallback:Closure<SQuotedPayload(value:SQuotedPayload)> = Ret
 Local structResult:SQuotedPayload = returnedStructCallback(structPayload)
 If structResult.number <> 42 Then Throw "quoted Struct bound Method ownership failed"
 
+Local includedBox:TIncludedBox<SQuotedPayload> = New TIncludedBox<SQuotedPayload>
+includedBox.value = IncludedIdentity<SQuotedPayload>(structPayload)
+If includedBox.value.number <> 42 Then Throw "importer could not specialize included declarations"
+
 ' Generic Methods owned by an ordinary Type in the quoted source use that
 ' source's runtime header as the sole C layout authority.
 Local entity:TQuotedEntity = New TQuotedEntity

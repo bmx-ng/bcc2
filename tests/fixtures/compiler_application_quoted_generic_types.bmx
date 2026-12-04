@@ -2,6 +2,11 @@ SuperStrict
 
 Import Collections.LinkedList
 
+Include "quoted_generic_include/declarations.bmx"
+
+' Specialize an included routine in the provider as well as in its importer.
+If IncludedIdentity<Int>(19) <> 19 Then Throw "provider could not specialize an included routine"
+
 Type TQuotedList<T> Extends TLinkedList<T>
 End Type
 
@@ -24,10 +29,6 @@ Function WrapQuotedTransform<T>:Closure<Closure<T(value:T)>()>(callback:Closure<
 		Return callback
 	End Function
 End Function
-
-Struct SQuotedPayload
-	Field number:Int
-End Struct
 
 Type TQuotedOrdinaryBase
 	Field label:String = "base"
@@ -88,11 +89,3 @@ Type TQuotedEntity
 		Return TQuotedArray<T>(quotedComponents[0]).data[0]
 	End Method
 End Type
-
-Struct SQuotedGenericOwner
-	Field marker:Int
-
-	Method Echo<T>:T(value:T)
-		Return value
-	End Method
-End Struct
