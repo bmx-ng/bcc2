@@ -15,4 +15,10 @@ If added.x <> 2.5 Or added.y <> 5.5 Then RuntimeError "Include generic Struct op
 Local scaled:SBoundaryVector<Float> = a.Scaled(2.0).Scaled(0.5)
 If scaled.x <> 1.5 Or scaled.y <> 2.5 Then RuntimeError "Include temporary Struct receiver failed"
 
+Local first:SBoundaryPosition, second:SBoundaryPosition
+Local comparator:TBoundaryComparator<SBoundaryPosition> = New TBoundaryComparator<SBoundaryPosition>
+If Not (first = second) Or Not comparator.Equal(first, second) Then RuntimeError "Include generic Struct equality failed"
+second.x = 2
+If first = second Or comparator.Equal(first, second) Then RuntimeError "Include generic Struct inequality failed"
+
 Print "generic Struct operator Include passed"

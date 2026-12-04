@@ -1,5 +1,24 @@
 SuperStrict
 
+Struct SBoundaryPosition
+	Field x:Float
+
+	Method Operator =:Int(other:Int)
+		Return False
+	End Method
+
+	Method Operator =:Int(other:SBoundaryPosition)
+		Return x = other.x
+	End Method
+End Struct
+
+Type TBoundaryComparator<T>
+	Method Equal:Int(left:T, right:T)
+		If left = right Then Return True
+		Return False
+	End Method
+End Type
+
 Struct SBoundaryVector<T>
 	Field x:T
 	Field y:T
