@@ -2,6 +2,20 @@ SuperStrict
 
 Module Bcc2GenericStructOperatorTest.Provider
 
+Struct SModulePosition
+	Field x:Float
+
+	Method Operator =:Int(other:SModulePosition)
+		Return x = other.x
+	End Method
+End Struct
+
+Type TModuleComparator<T>
+	Method Equal:Int(left:T, right:T)
+		Return left = right
+	End Method
+End Type
+
 Struct SModuleVector<T>
 	Field x:T
 	Field y:T
