@@ -105,4 +105,10 @@ dwarfdump --debug-line "$generic_closure_object" | awk '
 '
 test "$("$app_path" | tr -d '\r\n')" = "42"
 
+runtime_source="$output_root/gdb_exception_runtime.bmx"
+runtime_app="$output_root/gdb-exception-runtime"
+cp "$fixture_dir/compiler_gdb_exception_runtime.bmx" "$runtime_source"
+"$bmk_path" makeapp -bcc2 -gdb -r -o "$runtime_app" "$runtime_source"
+test "$("$runtime_app" | tr -d '\r\n')" = "gdb-exception-runtime-ok"
+
 echo "bcc2 gdb source-mapping regression passed"
