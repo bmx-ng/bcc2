@@ -407,7 +407,7 @@ Function EachValue<T>:ICloseableIterator<T>(values:T[])
 	Next
 End Function
 
-Function GenericCharacters<T>:ICloseableIterator<T>(value:String)
+Function GenericCharacters<T>:ICloseableIterator<T>(value:String) Where T Is Numeric
 	For Local character:T = EachIn value
 		Yield character
 	Next
