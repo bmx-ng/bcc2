@@ -111,4 +111,21 @@ cp "$fixture_dir/compiler_gdb_exception_runtime.bmx" "$runtime_source"
 "$bmk_path" makeapp -bcc2 -gdb -r -o "$runtime_app" "$runtime_source"
 test "$("$runtime_app" | tr -d '\r\n')" = "gdb-exception-runtime-ok"
 
+names_source="$output_root/compiler_gdb_local_names.bmx"
+names_app="$output_root/gdb-local-names"
+cp "$fixture_dir/compiler_gdb_local_names.bmx" "$fixture_dir/compiler_gdb_local_names.h" "$output_root/"
+"$bmk_path" makeapp -bcc2 -gdb -r -o "$names_app" "$names_source"
+test "$("$names_app" | tr -d '\r\n')" = "ab"
+names_object=$(find "$output_root/.bmx" -maxdepth 1 -name 'compiler_gdb_local_names.bmx*.o' -type f | head -n 1)
+test -n "$names_object"
+dwarfdump --debug-info "$names_object" > "$output_root/gdb-local-names.dwarf"
+for name in safeArgument safeLocal
+do
+	grep -Eq "DW_AT_name.*\"$name\"" "$output_root/gdb-local-names.dwarf"
+done
+for name in bbStringConcat BBINT gdb_native_probe gdbNativeMacro GdbNativeNumber
+do
+	grep -Eq "DW_AT_name.*\"bmx_[A-Za-z0-9_]+_$name\"" "$output_root/gdb-local-names.dwarf"
+done
+
 echo "bcc2 gdb source-mapping regression passed"
