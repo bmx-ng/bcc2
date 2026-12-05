@@ -85,3 +85,47 @@ End Type
 Function BoundaryBind<T>:Closure<T(value:T)>(owner:TBoundaryMethodOwner<Int>)
 	Return owner.Identity<T>
 End Function
+
+Type TBoundaryComponentArray<T>
+	Field data:T[16]
+End Type
+
+Global boundaryComponents:Object[16]
+
+Type TBoundaryEntity
+	Field writes:Int
+
+	Method Set<T>(component:T)
+		boundaryComponents[0] = New TBoundaryComponentArray<T>
+		TBoundaryComponentArray<T>(boundaryComponents[0]).data[0] = component
+		writes :+ 1
+	End Method
+
+	Method Get<T>:T()
+		Return TBoundaryComponentArray<T>(boundaryComponents[0]).data[0]
+	End Method
+End Type
+
+Struct SBoundaryGenericReceiver
+	Field number:Int
+
+	Method Read<T>:Int(unused:T)
+		Return number
+	End Method
+End Struct
+
+Function BoundaryReadPrivateOwner:Int()
+	Local owner:TBoundaryPrivateOwner = New TBoundaryPrivateOwner
+	owner.number = 43
+	Return owner.Read<Int>(0)
+End Function
+
+Private
+
+Type TBoundaryPrivateOwner
+	Field number:Int
+
+	Method Read<T>:Int(unused:T)
+		Return number
+	End Method
+End Type
