@@ -256,7 +256,7 @@ Check(gdbDiagnostics.length = 0, "gdb source-mapping fixture emits runtime C wit
 Check(gdbCompilation.ir.gdbDebug, "typed IR retains the opt-in native source-mapping mode")
 Check(Contains(gdbC, "#line 2 ~q/workspace/gdb-source.bmx~q") And Contains(gdbC, "#line 3 ~q/workspace/gdb-source.bmx~q") And Contains(gdbC, "#line 4 ~q/workspace/gdb-source.bmx~q"), "gdb C maps routine and statement boundaries back to one-based BlitzMax source lines")
 Check(Contains(gdbC, "#line 1 ~q<bcc-generated>~q"), "gdb C resets compiler scaffolding so it cannot inherit a user source line")
-Check(Contains(gdbC, "SourceMapped(BBINT value) {") And Contains(gdbC, "BBINT nextValue") And Contains(gdbC, "value + 1") And Not Contains(gdbC, "bmx_v0_nextValue"), "gdb C publishes source-facing parameter and local names to native debugger variable views")
+Check(Contains(gdbC, "#define bmx_gdb_name_value value") And Contains(gdbC, "#define bmx_gdb_name_nextValue nextValue") And Contains(gdbC, "SourceMapped(BBINT bmx_gdb_name_value) {") And Contains(gdbC, "BBINT bmx_gdb_name_nextValue") And Contains(gdbC, "bmx_gdb_name_value + 1"), "gdb C uses source-facing parameter and local names when the headers leave them available")
 Local ordinaryGdbControl:TCompilerResult = TBlitzMaxCompiler.Compile("/workspace/gdb-source.bmx", gdbSource, resolver, TestOptions())
 Local ordinaryGdbControlDiagnostics:TCompilerDiagnostic[]
 Local ordinaryGdbControlC:String = TBlitzMaxCompiler.EmitRuntimeC(ordinaryGdbControl, ordinaryGdbControlDiagnostics)
