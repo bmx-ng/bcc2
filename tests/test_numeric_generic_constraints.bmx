@@ -106,8 +106,24 @@ For Local operatorText:String = EachIn integralOnlyOperators
 Next
 Local unknownCapability:TCompilerResult = TBlitzMaxCompiler.Compile("numeric-unknown-capability.bmx", "SuperStrict~nFunction Apply<T>:T(a:T) Where T Is Geometry~nReturn a~nEnd Function", Null, options)
 Check(Not unknownCapability.Succeeded() And HasDiagnostic(unknownCapability, "BMX3210"), "unknown capability is diagnosed at its declaration")
+Local trailingConstraintSources:String[] = [ ..
+	"Function Test<T>:T() Where T Is Numeric BLAH~nReturn 123~nEnd Function~nLocal value:Float = Test<Float>()", ..
+	"Type TTest~nMethod Test<T>:T(value:T) Where T Is Floating BLAH NoDebug~nReturn value~nEnd Method~nEnd Type", ..
+	"Type TTest~nFunction Test<T,U>:T(value:T) Where T Is Numeric, U Is Integral BLAH~nReturn value~nEnd Function~nEnd Type", ..
+	"Type TTest<T> Where T Is Numeric BLAH~nEnd Type", ..
+	"Struct STest<T> Where T Is Integral BLAH~nEnd Struct" ..
+]
+For Local source:String = EachIn trailingConstraintSources
+	Local result:TCompilerResult = TBlitzMaxCompiler.Compile("trailing-constraint-token.bmx", source, Null, options)
+	Local syntaxDiagnostics:TDiagnostic[] = result.analysis.syntaxTree.diagnostics
+	Check(Not result.Succeeded() And syntaxDiagnostics.length = 1 And syntaxDiagnostics[0].code = "BMX2205", "rejects a token after a generic capability clause: " + source)
+	Local span:TSourceSpan = syntaxDiagnostics[0].span
+	Check(span.start = source.Find("BLAH") And span.length = 4, "diagnostic points to the unexpected token")
+Next
 Local multipleCapabilities:TCompilerResult = TBlitzMaxCompiler.Compile("numeric-multiple-capabilities.bmx", "SuperStrict~nFunction Combine<T,U>:T(a:T,b:U) Where T Is Numeric, U Is Integral~nReturn a~nEnd Function~nLocal n:Double = 0.5~nLocal i:Int = 1~nLocal result:Double = Combine(n,i)", Null, options)
 Check(multipleCapabilities.Succeeded(), "comma-separated capability clauses bind to their own parameters")
+Local routineSuffix:TLanguageAnalysis = TBlitzMaxLanguage.AnalyzeText("SuperStrict~nFunction Test<T>:T(value:T) Where T Is Numeric NoDebug { custom }~nReturn value~nEnd Function", "numeric-routine-suffix.bmx")
+Check(routineSuffix.Succeeded(), "routine modifiers and metadata can follow a capability clause")
 
 Local typeSource:String = "SuperStrict~nStruct SBox<T> Where T Is Integral~nField value:T~nEnd Struct~nStruct SWrapped<U> Where U Is Integral~nField inner:SBox<U>~nEnd Struct~nLocal box:SWrapped<Int>"
 Check(TBlitzMaxCompiler.Compile("numeric-types.bmx", typeSource, Null, options).Succeeded(), "Integral capability flows through open generic types")
