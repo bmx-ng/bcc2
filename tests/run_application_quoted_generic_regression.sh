@@ -9,6 +9,7 @@ application="$output_root/application-quoted-generic"
 mkdir -p "$output_root"
 source_dir=$(mktemp -d "$output_root/source.XXXXXX")
 cp "$fixture_dir/compiler_application_quoted_generic_main.bmx" "$fixture_dir/compiler_application_quoted_generic_types.bmx" "$fixture_dir/compiler_application_included_generic_main.bmx" "$source_dir/"
+cp "$fixture_dir/compiler_generic_array_field_main.bmx" "$fixture_dir/compiler_generic_array_field_stores.bmx" "$source_dir/"
 cp -R "$fixture_dir/quoted_generic_include" "$source_dir/"
 fixture_dir=$source_dir
 "$bmk" makeapp -a -bcc2 -single -r -o "$application" "$fixture_dir/compiler_application_quoted_generic_main.bmx"
@@ -53,5 +54,34 @@ then
 	echo "quoted-source generic Method unit redefined its header-owned ordinary Struct" >&2
 	exit 1
 fi
+
+# Exercise the same declarations and assertions with and without a quoted Import.
+awk -v declarations="$source_dir/compiler_generic_array_field_stores.bmx" '
+	/^Import "compiler_generic_array_field_stores.bmx"[[:space:]]*$/ {
+		while ((getline line < declarations) > 0) print line
+		close(declarations)
+		next
+	}
+	{ print }
+' "$source_dir/compiler_generic_array_field_main.bmx" > "$source_dir/compiler_generic_array_field_local.bmx"
+
+for source in compiler_generic_array_field_local compiler_generic_array_field_main
+do
+	for mode in -r -d
+	do
+		executable="$output_root/$source$mode"
+		"$bmk" makeapp -bcc2 -single "$mode" -o "$executable" "$source_dir/$source.bmx"
+		if test -x "$executable.exe"
+		then
+			executable="$executable.exe"
+		fi
+		result=$("$executable" | tail -n 1 | tr -d '\r')
+		if test "$result" != "generic-array-fields-ok"
+		then
+			echo "$source $mode produced '$result', expected 'generic-array-fields-ok'" >&2
+			exit 1
+		fi
+	done
+done
 
 echo "bcc2 application quoted-source generic regression passed"
