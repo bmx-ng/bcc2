@@ -184,7 +184,7 @@ For Local output:TCompilerGenericTemplateOutput = EachIn outputs
 		floatType.kind = TEMPLATE_TYPE_BUILTIN
 		floatType.symbolName = "Float"
 		Local registry:TGenericSpecializationRegistry = TGenericSpecializationRegistry.Create(Null)
-		Check(Not registry.Request(decoded.artifact, [floatType], Null) And registry.diagnostics.length = 1 And registry.diagnostics[0].Contains("BMXC3093"), "closed specialization validates artifact capabilities independently")
+		Check(Not registry.Request(decoded.artifact, [floatType], Null) And registry.diagnostics.length = 1 And registry.diagnostics[0].code = "BMXC3093" And registry.diagnostics[0].localisedMessage <> Null, "closed specialization validates artifact capabilities independently")
 	End If
 	If output.artifact.identity.qualifiedName = "SFloatingBox" Then
 		Check(decoded.artifact.parameters[0].capability = GENERIC_CAPABILITY_FLOATING, "artifact round trip retains Floating")
