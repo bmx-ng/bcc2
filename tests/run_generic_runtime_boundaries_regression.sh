@@ -24,3 +24,29 @@ do
 	result=$("$assert_app" | tr -d '\r')
 	test "$result" = "generic-assert-ok"
 done
+
+global_defs="compiler_generic_routine_global_defs.bmx"
+global_source="compiler_generic_routine_global_runtime.bmx"
+cp "$fixture_dir/$global_defs" "$fixture_dir/$global_source" "$output_root/"
+awk -v defs="$fixture_dir/$global_defs" '
+	/^Import "/ {
+		while ((getline line < defs) > 0) {
+			if (line != "SuperStrict") print line
+		}
+		close(defs)
+		next
+	}
+	{ print }
+' "$fixture_dir/$global_source" > "$output_root/compiler_generic_routine_global_same_file.bmx"
+
+for mode in -d -r
+do
+	for source in "$output_root/$global_source" "$output_root/compiler_generic_routine_global_same_file.bmx"
+	do
+		global_app="${source%.bmx}$mode"
+		"$bmk" makeapp -bcc2 -single "$mode" -o "$global_app" "$source"
+		if test -x "$global_app.exe"; then global_app="$global_app.exe"; fi
+		result=$("$global_app" | tr -d '\r')
+		test "$result" = "generic-routine-global-ok"
+	done
+done
