@@ -822,7 +822,12 @@ Local compoundAssignmentImplementation:String = compoundAssignmentCompilation.ge
 Check(compoundAssignmentImplementation.Contains("value += 5;") And compoundAssignmentImplementation.Contains("value *= 2;") And compoundAssignmentImplementation.Contains("value -= 4;") And compoundAssignmentImplementation.Contains("value /= 2;"), "scalar compound assignments lower deterministically without duplicating their target expression")
 Local managedCompoundAssignmentSource:String = "SuperStrict~nFunction ManagedCompound<T>:String(value:String)~nvalue :+ ~qx~q~nReturn value~nEnd Function~nGlobal managedCompound:String = ManagedCompound<Int>(~qvalue~q)"
 Local managedCompoundAssignmentCompilation:TCompilerResult = TBlitzMaxCompiler.Compile("generic-managed-compound-assignment.bmx", managedCompoundAssignmentSource, Null, compilerOptions)
-Check(HasCompilerDiagnostic(managedCompoundAssignmentCompilation, "BMXC3049"), "managed compound assignment remains explicitly diagnosed rather than receiving scalar C lowering")
+Local managedCompoundDiagnostic:TCompilerDiagnostic
+For Local diagnostic:TCompilerDiagnostic = EachIn managedCompoundAssignmentCompilation.diagnostics
+	If diagnostic.code = "BMXC3049" Then managedCompoundDiagnostic = diagnostic
+Next
+Check(managedCompoundDiagnostic And managedCompoundDiagnostic.localisedMessage And managedCompoundDiagnostic.localisedMessage.id = BCC_MSG_GENERIC_COMPOUND_ASSIGNMENT_REQUIRES_NUMERIC_OPERANDS, "generic BMXC3049 retains its catalogue identity through specialization")
+If managedCompoundDiagnostic Then Check(managedCompoundDiagnostic.message = "generic compound assignment operator ':+' requires closed scalar numeric operands", "generic BMXC3049 preserves its English text and operator argument")
 Local userCompoundAssignmentSource:String = "SuperStrict~nType TMutableAmount<T>~nField value:Int~nMethod Operator :+:TMutableAmount<T>(delta:Int)~nvalue :+ delta~nReturn Self~nEnd Method~nMethod Apply:Int(delta:Int)~nSelf :+ delta~nReturn value~nEnd Method~nEnd Type~nGlobal mutableAmount:TMutableAmount<String> = New TMutableAmount<String>~nGlobal updatedAmount:Int = mutableAmount.Apply(42)"
 Local userCompoundAssignmentCompilation:TCompilerResult = TBlitzMaxCompiler.Compile("generic-user-compound-assignment.bmx", userCompoundAssignmentSource, Null, compilerOptions)
 Check(userCompoundAssignmentCompilation.Succeeded() And userCompoundAssignmentCompilation.genericPlan.units.length = 1, "a generic Type method retains its resolved user-defined compound assignment call: " + CompilationSummary(userCompoundAssignmentCompilation))
