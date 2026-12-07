@@ -55,6 +55,26 @@ Check(model.ResolvedCall(sendCall) <> Null, "StaticArray implicitly decays for a
 Local boundSend:TBoundCallExpression = TBoundCallExpression(model.BoundExpression(sendCall))
 Check(TBoundConversionExpression(boundSend.arguments[0]).conversionKind = CONVERSION_ARRAY_TO_POINTER, "bound StaticArray argument records its pointer decay")
 
+Local nestedStaticBound:TParseResult = TBlitzMaxParser.ParseText("SuperStrict~nLocal StaticArray values:Int[SizeOf(matrix[0, 0])]", "nested-static-array-bound.bmx")
+Check(nestedStaticBound.syntaxTree.diagnostics.length = 0, "a nested index does not replace the outer StaticArray bound")
+
+Local staticBoundsSource:String = "SuperStrict~nLocal StaticArray equalBound:Int[2 = 2]~n"
+staticBoundsSource :+ "Function UseArray:Int(StaticArray values:Int[2 < 3], other:Int = Int(2 < 3), tail:Int = 4)~nReturn values.Length + other + tail~nEnd Function"
+Local staticBoundsAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.AnalyzeText(staticBoundsSource, "static-array-bound-expressions.bmx")
+Check(staticBoundsAnalysis.syntaxTree.diagnostics.length = 0 And staticBoundsAnalysis.model.diagnostics.length = 0, "StaticArray bounds and default arguments accept nested expressions and comparisons")
+Local staticBoundsModel:TSemanticModel = staticBoundsAnalysis.model
+Check(TStaticArraySemanticType(staticBoundsModel.globalScope.LookupLocal("equalBound")[0].declaredType).length = 1, "an equality expression inside a StaticArray bound is not an initializer")
+Local staticBoundsRoutine:TSymbol = staticBoundsModel.globalScope.LookupLocal("UseArray")[0]
+Check(staticBoundsRoutine.parameters.length = 3 And TStaticArraySemanticType(staticBoundsRoutine.parameterTypes[0]).length = 1, "a comparison inside a StaticArray bound does not absorb the next parameter")
+
+Local comparisonDefaultsSource:String = "SuperStrict~nType TDefaultBox<T>~nEnd Type~n"
+comparisonDefaultsSource :+ "Function Defaults:Int(a:Int = 2 < 3, box:TDefaultBox<Int>=Null, b:Int = 4, c:Int = 3 >= 2)~nReturn a + b + c~nEnd Function"
+Local comparisonDefaultsAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.AnalyzeText(comparisonDefaultsSource, "parameter-default-comparisons.bmx")
+Check(comparisonDefaultsAnalysis.syntaxTree.diagnostics.length = 0 And comparisonDefaultsAnalysis.model.diagnostics.length = 0, "unparenthesized comparison defaults parse without swallowing the following parameter")
+Local comparisonDefaultsRoutine:TSymbol = comparisonDefaultsAnalysis.model.globalScope.LookupLocal("Defaults")[0]
+Check(comparisonDefaultsRoutine.parameters.length = 4, "comparison defaults and adjacent generic close assignments preserve all parameters")
+Check(comparisonDefaultsRoutine.parameters[0].defaultValue.integerValue = 1 And comparisonDefaultsRoutine.parameters[2].defaultValue.integerValue = 4 And comparisonDefaultsRoutine.parameters[3].defaultValue.integerValue = 1, "comparison defaults retain their folded values")
+
 Local invalidSource:String = "SuperStrict~nType TObjectElement~nEnd Type~nFunction RuntimeSize:Int()~nReturn 3~nEnd Function~nLocal StaticArray objects:TObjectElement[2]~nLocal StaticArray invalid:Void[2]~nLocal StaticArray dynamic:Int[RuntimeSize()]~nLocal StaticArray empty:Int[0]"
 Local invalidParsed:TParseResult = TBlitzMaxParser.ParseText(invalidSource, "invalid-static-arrays.bmx")
 Local invalidModel:TSemanticModel = TBlitzMaxSemanticAnalyzer.Analyze(invalidParsed.syntaxTree)
