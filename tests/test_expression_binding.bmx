@@ -1977,7 +1977,21 @@ Local declaredArrayDimensionBound:TBoundVariableDeclarationStatement = TBoundVar
 Check(declaredArrayDimensionModel.diagnostics.length = 0 And declaredArrayDimensionSyntax.declarators[0].arrayDimensions.length = 1, "declaration-style heap Array dimensions remain explicit syntax rather than becoming StaticArray bounds")
 Check(declaredArrayDimensionBound.variables[0].arrayDimensions.length = 1 And declaredArrayDimensionBound.variables[0].arrayDimensions[0].semanticType = declaredArrayDimensionModel.BuiltinType("Int"), "declaration-style heap Array dimensions retain their bound semantic expressions for later IR lowering")
 
-Local callableArrayDimensionParse:TParseResult = TBlitzMaxParser.ParseText("SuperStrict~nGlobal callbacks(value:Int)[32]~nLocal matrix:String(value:Int)[2,3]", "callable-declared-array-dimensions.bmx")
+Local nestedArrayDimensionsSource:String = "SuperStrict~nLocal lengths:Int[2,2]~nLocal values:Float[PickLength(lengths.Length, 3)], indexed:Float[lengths[0,1]], grid:Float[PickLength(2, 3), lengths[1,0]], inferred:Float[,]~nFunction PickLength:Int(x:Int, y:Int)~nIf x < y Then Return x~nReturn y~nEnd Function"
+Local nestedArrayDimensionsAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.AnalyzeText(nestedArrayDimensionsSource, "nested-declared-array-dimensions.bmx")
+Check(nestedArrayDimensionsAnalysis.syntaxTree.diagnostics.length = 0 And nestedArrayDimensionsAnalysis.model.diagnostics.length = 0, "heap Array dimensions accept function calls and nested indexing")
+Local nestedArrayDimensionsSyntax:TVariableDeclarationStatementSyntax = TVariableDeclarationStatementSyntax(nestedArrayDimensionsAnalysis.syntaxTree.root.members[2])
+Local nestedArrayDimensionsBound:TBoundVariableDeclarationStatement = TBoundVariableDeclarationStatement(nestedArrayDimensionsAnalysis.model.BoundStatement(nestedArrayDimensionsSyntax))
+Local expectedArrayRanks:Int[] = [1, 1, 2, 2]
+Local expectedDimensionCounts:Int[] = [1, 1, 2, 0]
+For Local index:Int = 0 Until expectedArrayRanks.length
+	Local declarator:TVariableDeclaratorSyntax = nestedArrayDimensionsSyntax.declarators[index]
+	Local arrayType:TArraySemanticType = TArraySemanticType(nestedArrayDimensionsBound.variables[index].symbol.declaredType)
+	Check(declarator.declaredType.arrayRanks[0] = expectedArrayRanks[index] And arrayType.rank = expectedArrayRanks[index], "only commas between dimensions increase Array rank")
+	Check(nestedArrayDimensionsBound.variables[index].arrayDimensions.length = expectedDimensionCounts[index], "Array rank and bound dimension expressions agree")
+Next
+
+Local callableArrayDimensionParse:TParseResult = TBlitzMaxParser.ParseText("SuperStrict~nGlobal callbacks(value:Int)[PickLength(32, 64)]~nLocal matrix:String(value:Int)[PickLength(2, 3),4]~nFunction PickLength:Int(x:Int, y:Int)~nIf x < y Then Return x~nReturn y~nEnd Function", "callable-declared-array-dimensions.bmx")
 Local callableArrayDimensionModel:TSemanticModel = TBlitzMaxSemanticAnalyzer.Analyze(callableArrayDimensionParse.syntaxTree)
 TExpressionBinder.Bind(callableArrayDimensionModel)
 Local callableArrayDimensionGlobal:TVariableDeclarationStatementSyntax
@@ -1994,6 +2008,7 @@ Check(callableArrayDimensionGlobal <> Null And callableArrayDimensionLocal <> Nu
 Local callableArrayDimensionGlobalBound:TBoundVariableDeclarationStatement = TBoundVariableDeclarationStatement(callableArrayDimensionModel.BoundStatement(callableArrayDimensionGlobal))
 Local callableArrayDimensionLocalBound:TBoundVariableDeclarationStatement = TBoundVariableDeclarationStatement(callableArrayDimensionModel.BoundStatement(callableArrayDimensionLocal))
 Check(callableArrayDimensionModel.diagnostics.length = 0 And callableArrayDimensionGlobal.declarators[0].arrayDimensions.length = 1 And callableArrayDimensionLocal.declarators[0].arrayDimensions.length = 2, "callable heap Array declarators retain one-dimensional and ranked allocation expressions")
+Check(callableArrayDimensionGlobal.declarators[0].callableType.suffixes[0].rank = 1 And callableArrayDimensionLocal.declarators[0].callableType.suffixes[0].rank = 2, "callable Array ranks also exclude commas inside dimension expressions")
 Check(callableArrayDimensionGlobalBound.variables[0].arrayDimensions.length = 1 And callableArrayDimensionLocalBound.variables[0].arrayDimensions.length = 2 And callableArrayDimensionLocalBound.variables[0].arrayDimensions[1].semanticType = callableArrayDimensionModel.BuiltinType("Int"), "callable heap Array allocation dimensions remain bound for IR lowering")
 
 Local ascCaseParse:TParseResult = TBlitzMaxParser.ParseText("SuperStrict~nLocal tag:Short~nSelect tag~nCase Asc(~qb~q), Asc(~q/~q)~nEnd Select", "asc-short-case.bmx")
