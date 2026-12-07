@@ -1991,6 +1991,33 @@ For Local index:Int = 0 Until expectedArrayRanks.length
 	Check(nestedArrayDimensionsBound.variables[index].arrayDimensions.length = expectedDimensionCounts[index], "Array rank and bound dimension expressions agree")
 Next
 
+Local sharedArrayDimensionsSource:String = "SuperStrict~nFunction PickLength<T,U>:Int()~nReturn 3~nEnd Function~n"
+sharedArrayDimensionsSource :+ "Local genericBound:Int[PickLength<Int, Float>()], newGeneric:Int[] = New Int[PickLength<Int, Float>()]~n"
+sharedArrayDimensionsSource :+ "Local equalBound:Int[2 = 2], newEqual:Int[] = New Int[2 = 2]~n"
+sharedArrayDimensionsSource :+ "Local lessBound:Int[2 < 3], newLess:Int[] = New Int[2 < 3]~n"
+sharedArrayDimensionsSource :+ "Local compareBound:Int[(2 < 3) And (3 >= 2)], newCompare:Int[] = New Int[(2 < 3) And (3 >= 2)]~n"
+sharedArrayDimensionsSource :+ "Local gridBound:Int[PickLength<Int, Float>(), 2], newGrid:Int[,] = New Int[PickLength<Int, Float>(), 2]"
+Local sharedArrayDimensionsAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.AnalyzeText(sharedArrayDimensionsSource, "shared-array-dimensions.bmx")
+Check(sharedArrayDimensionsAnalysis.syntaxTree.diagnostics.length = 0 And sharedArrayDimensionsAnalysis.model.diagnostics.length = 0, "sized declarations and New accept the same generic calls and comparisons")
+For Local member:TSyntaxNode = EachIn sharedArrayDimensionsAnalysis.syntaxTree.root.members
+	Local dimensionsDeclaration:TVariableDeclarationStatementSyntax = TVariableDeclarationStatementSyntax(member)
+	If Not dimensionsDeclaration Then Continue
+	Check(dimensionsDeclaration.declarators.length = 2, "operators in the first bound do not absorb a second declarator")
+	Local sizedDeclarator:TVariableDeclaratorSyntax = dimensionsDeclaration.declarators[0]
+	Local allocation:TNewExpressionSyntax = TNewExpressionSyntax(dimensionsDeclaration.declarators[1].initializer)
+	Local expectedRank:Int = 1
+	If sizedDeclarator.nameToken.text = "gridBound" Then expectedRank = 2
+	Check(sizedDeclarator.declaredType.arrayRanks[0] = expectedRank And allocation.dimensionRanks[0] = expectedRank, "declaration and New both derive rank from dimension separators")
+	Check(sizedDeclarator.arrayDimensions.length = expectedRank And allocation.dimensions.length = expectedRank, "each array dimension is parsed as one expression")
+	Check(sizedDeclarator.arrayDimensions[0].kind = allocation.dimensions[0].kind, "both array forms preserve the same kind of bound expression")
+Next
+
+Local comparisonInitializerSource:String = "SuperStrict~nConst low:Int = 2~nConst high:Int = 3~nLocal first:Int = low < high, second:Int = high > (low)~nLocal total:Int = first + second"
+Local comparisonInitializerAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.AnalyzeText(comparisonInitializerSource, "comparison-initializers.bmx")
+Check(comparisonInitializerAnalysis.syntaxTree.diagnostics.length = 0 And comparisonInitializerAnalysis.model.diagnostics.length = 0, "comparisons in adjacent initializers do not look like a single generic argument list")
+Local comparisonInitializers:TVariableDeclarationStatementSyntax = TVariableDeclarationStatementSyntax(comparisonInitializerAnalysis.syntaxTree.root.members[3])
+Check(comparisonInitializers.declarators.length = 2 And TBinaryExpressionSyntax(comparisonInitializers.declarators[0].initializer) And TBinaryExpressionSyntax(comparisonInitializers.declarators[1].initializer), "each declarator retains its own comparison initializer")
+
 Local callableArrayDimensionParse:TParseResult = TBlitzMaxParser.ParseText("SuperStrict~nGlobal callbacks(value:Int)[PickLength(32, 64)]~nLocal matrix:String(value:Int)[PickLength(2, 3),4]~nFunction PickLength:Int(x:Int, y:Int)~nIf x < y Then Return x~nReturn y~nEnd Function", "callable-declared-array-dimensions.bmx")
 Local callableArrayDimensionModel:TSemanticModel = TBlitzMaxSemanticAnalyzer.Analyze(callableArrayDimensionParse.syntaxTree)
 TExpressionBinder.Bind(callableArrayDimensionModel)
