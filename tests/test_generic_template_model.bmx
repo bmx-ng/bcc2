@@ -401,6 +401,10 @@ Local staticHistoricalText:String = EncodeHistorical(staticArtifact, 5, staticHi
 Check(Not staticHistoricalText.length And staticHistoricalDiagnostics.length = 1 And staticHistoricalDiagnostics[0].StartsWith("BMXGT129"), "format-5 artifacts cannot silently encode a StaticArray without its extent record")
 Local mismatchResult:TGenericTemplateArtifactDecodeResult = TGenericTemplateArtifactCodec.Decode(encodedArtifact, "0000000000000000000000000000000000000000000000000000000000000000")
 Check(Not mismatchResult.Succeeded() And mismatchResult.diagnostics[0].StartsWith("BMXGT106"), "interface content-revision mismatch invalidates an artifact")
+Check(mismatchResult.structuredDiagnostics[0].localisedMessage.id = LANGUAGE_MSG_ARTIFACT_REVISION_DOES_NOT_MATCH_INTERFACE, "decoder retains the catalogue identity for revision mismatches")
+Local missingIdentityDiagnostics:TDiagnostic[]
+Check(Not TGenericTemplateArtifactCodec.Encode(Null, missingIdentityDiagnostics).length And missingIdentityDiagnostics.length = 1, "writing a template without a declaration reports one diagnostic")
+Check(missingIdentityDiagnostics[0].code = "BMXGT100" And missingIdentityDiagnostics[0].localisedMessage.id = LANGUAGE_MSG_ARTIFACT_IDENTITY_MISSING, "writer retains the catalogue identity for invalid input")
 Local corruptResult:TGenericTemplateArtifactDecodeResult = TGenericTemplateArtifactCodec.Decode(encodedArtifact + "corrupt")
 Check(Not corruptResult.Succeeded() And corruptResult.diagnostics[0].StartsWith("BMXGT105"), "payload corruption is rejected before record decoding")
 Local runtimeIdentity:TGenericTemplateIdentity = New TGenericTemplateIdentity

@@ -5,6 +5,7 @@ Framework BRL.StandardIO
 Import BRL.Map
 
 Import BlitzMax.Language
+Import BlitzMax.Locale
 
 Function Check(condition:Int, message:String)
 	If Not condition Then Throw message
@@ -539,6 +540,31 @@ staleTemplateResolver.AddInterface("collections.api", "sdk/collections.api.i", s
 staleTemplateResolver.AddDecodedGenericTemplate("tbox.bmxgt", "sdk/tbox.bmxgt", importedTemplateArtifact)
 Local staleTemplateSnapshot:TCompilationSnapshot = TCompilationSnapshotBuilder.Build("src/stale-template.bmx", "SuperStrict~nImport collections.api", staleTemplateResolver, options)
 Check(Not staleTemplateSnapshot.succeeded And staleTemplateSnapshot.diagnostics[0].code = "BMX4012", "interface revision invalidates a stale predecoded generic template companion")
+Local revisionId:Int = LANGUAGE_MSG_ARTIFACT_REVISION_DOES_NOT_MATCH_INTERFACE
+Local catalogue:TLocaleCatalogue = New TLocaleCatalogue
+catalogue.domain = "language"
+catalogue.locale = "de"
+catalogue.messages = New TCompiledMessage[revisionId + 1]
+catalogue.present = New Byte[revisionId + 1]
+catalogue.messages[revisionId] = New TCompiledMessage
+catalogue.messages[revisionId].text = "Modul und generische Vorlage bitte neu bauen."
+catalogue.present[revisionId] = True
+Local german:TLocaleContext = New TLocaleContext("de")
+german.UseCatalogue(catalogue)
+Local english:TLocaleContext = New TLocaleContext("en")
+Local staleDiagnostic:TSnapshotDiagnostic = staleTemplateSnapshot.diagnostics[0]
+Check(staleDiagnostic.MessageFor(german).Contains("BMXGT106: Modul und generische Vorlage bitte neu bauen."), "a cached artifact diagnostic renders in the requested locale")
+Check(staleDiagnostic.MessageFor(english).Contains("BMXGT106: The compiler interface and generic template are from different revisions."), "rendering another locale leaves the English fallback intact")
+
+Local brokenTemplateText:String = importedTemplateText + "extra"
+Local brokenTemplate:TGenericTemplateArtifactDecodeResult = TGenericTemplateArtifactCodec.Decode(brokenTemplateText)
+Check(brokenTemplate.structuredDiagnostics.length = 1 And brokenTemplate.structuredDiagnostics[0].code = "BMXGT105", "corrupt templates retain the checksum diagnostic")
+decodedTemplateResolver.AddGenericTemplate("tbox.bmxgt", "sdk/tbox.bmxgt", brokenTemplateText)
+Local rawFailure:TCompilationSnapshot = TCompilationSnapshotBuilder.Build("src/broken-template.bmx", "SuperStrict~nImport collections.api", decodedTemplateResolver, options)
+decodedTemplateResolver.genericTemplates.Insert("tbox.bmxgt", TSnapshotText.CreateDecodedGenericTemplate("sdk/tbox.bmxgt", Null, brokenTemplate.structuredDiagnostics))
+Local cachedFailure:TCompilationSnapshot = TCompilationSnapshotBuilder.Build("src/broken-template.bmx", "SuperStrict~nImport collections.api", decodedTemplateResolver, options)
+Check(rawFailure.diagnostics[0].MessageFor(english).Contains("BMXGT105: The generic template's checksum does not match its contents."), "snapshot includes the codec diagnostic when it reads a broken template")
+Check(cachedFailure.diagnostics[0].MessageFor(english) = rawFailure.diagnostics[0].MessageFor(english), "cached decode failures preserve the same diagnostic as reading the artifact directly")
 
 resolver.AddInterface("abstract.api", "sdk/abstract.api.i", "superstrict~nTAbstractFactory^Object{~n-Find%(index%)A=~qabstract_Find_i~q~n}A=~qabstract_TAbstractFactory~q")
 Local abstractImportSource:String = "SuperStrict~nImport abstract.api~nType TIncompleteFactory Extends TAbstractFactory~nEnd Type~nType TConcreteFactory Extends TAbstractFactory~nMethod Find:Int(index:Int)~nReturn index~nEnd Method~nEnd Type~nLocal invalidBase:TAbstractFactory = New TAbstractFactory~nLocal invalidChild:TIncompleteFactory = New TIncompleteFactory~nLocal validChild:TConcreteFactory = New TConcreteFactory"

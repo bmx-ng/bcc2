@@ -827,7 +827,7 @@ For Local diagnostic:TCompilerDiagnostic = EachIn managedCompoundAssignmentCompi
 	If diagnostic.code = "BMXC3049" Then managedCompoundDiagnostic = diagnostic
 Next
 Check(managedCompoundDiagnostic And managedCompoundDiagnostic.localisedMessage And managedCompoundDiagnostic.localisedMessage.id = BCC_MSG_GENERIC_COMPOUND_ASSIGNMENT_REQUIRES_NUMERIC_OPERANDS, "generic BMXC3049 retains its catalogue identity through specialization")
-If managedCompoundDiagnostic Then Check(managedCompoundDiagnostic.message = "generic compound assignment operator ':+' requires closed scalar numeric operands", "generic BMXC3049 preserves its English text and operator argument")
+If managedCompoundDiagnostic Then Check(managedCompoundDiagnostic.message = "Compound assignment operator ':+' requires numeric operands in this generic specialization.", "generic BMXC3049 preserves its English text and operator argument")
 Local userCompoundAssignmentSource:String = "SuperStrict~nType TMutableAmount<T>~nField value:Int~nMethod Operator :+:TMutableAmount<T>(delta:Int)~nvalue :+ delta~nReturn Self~nEnd Method~nMethod Apply:Int(delta:Int)~nSelf :+ delta~nReturn value~nEnd Method~nEnd Type~nGlobal mutableAmount:TMutableAmount<String> = New TMutableAmount<String>~nGlobal updatedAmount:Int = mutableAmount.Apply(42)"
 Local userCompoundAssignmentCompilation:TCompilerResult = TBlitzMaxCompiler.Compile("generic-user-compound-assignment.bmx", userCompoundAssignmentSource, Null, compilerOptions)
 Check(userCompoundAssignmentCompilation.Succeeded() And userCompoundAssignmentCompilation.genericPlan.units.length = 1, "a generic Type method retains its resolved user-defined compound assignment call: " + CompilationSummary(userCompoundAssignmentCompilation))
