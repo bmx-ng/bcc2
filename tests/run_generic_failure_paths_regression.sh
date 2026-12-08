@@ -47,6 +47,19 @@ expect_failure runaway BMXC3090 generic_negative_runaway.bmx
 expect_failure initialization-cycle BMXC3091 generic_negative_initialization_cycle.bmx
 expect_failure scalar-throw BMXC3066 generic_negative_scalar_throw.bmx
 expect_failure pointer-element-abi BMXC3016 generic_negative_pointer_element.bmx
+expect_failure direct-new-numeric "BMX3353: Cannot use New to create a value of numeric type 'Int'" compiler_negative_new_numeric.bmx
+expect_failure generic-new-numeric "BMX3353: Cannot use New to create a value of numeric type 'Int'" generic_negative_new_numeric.bmx
+expect_failure generic-new-ambiguous-struct BMX3303 generic_negative_new_ambiguous_struct.bmx
+expect_failure generic-new-inaccessible-struct BMX3317 generic_negative_new_inaccessible_struct.bmx
+expect_failure generic-new-invalid-argument BMX3302 generic_negative_new_argument.bmx
+for case_name in direct-new-numeric generic-new-numeric
+do
+	if grep -Eq 'BMXC1012|BMXC1015|BMXC3026' "$output_root/negative/$case_name/output.txt"
+	then
+		echo "$case_name reported a secondary lowering error" >&2
+		exit 1
+	fi
+done
 mkdir -p "$output_root/negative/imported-method-field"
 cp "$fixture_dir/generic_negative_imported_field_provider.bmx" "$output_root/negative/imported-method-field/provider.bmx"
 expect_failure imported-method-field BMXC3075 generic_negative_imported_field_consumer.bmx
