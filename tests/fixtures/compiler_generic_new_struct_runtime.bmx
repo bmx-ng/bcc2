@@ -2,6 +2,7 @@ SuperStrict
 
 Framework BRL.StandardIO
 Import "compiler_generic_new_struct_provider.bmx"
+Import "compiler_generic_inherited_child.bmx"
 
 Struct OnScreen
 End Struct
@@ -68,6 +69,28 @@ Struct SGeneric<T>
 End Struct
 
 Type TComponent
+End Type
+
+Type TLocalConstructorBase
+	Field value:Int
+
+	Method New(value:Int)
+		Self.value = value
+	End Method
+End Type
+
+Type TLocalConstructorChild Extends TLocalConstructorBase
+	Field label:String = "local child"
+End Type
+
+Type TLocalImportedConstructorChild Extends TSeparateConstructorChild
+	Field localLabel:String = "local from imported"
+End Type
+
+Type TLocalConstructorShadow Extends TOrdinaryConstructorBase
+	Method New(value:Int, note:String = "shadow default")
+		Super.New(value * 2, note)
+	End Method
 End Type
 
 Type TEntity
@@ -163,5 +186,27 @@ Local structArgument:SImportedArguments = MakeWithArgument<SImportedArguments, S
 If structArgument.value <> 42 Or structArgument.label <> "component" Then Throw "New T lost a struct argument"
 Local importedObject:TImportedArguments = MakeWithLiteral<TImportedArguments>()
 If importedObject.value <> 42 Then Throw "New T lost an argument for an imported Type"
+
+Local localInherited:TLocalConstructorChild = MakeWithLiteral<TLocalConstructorChild>()
+If localInherited.value <> 42 Or localInherited.label <> "local child" Then Throw "New T skipped a local derived initializer"
+Local directInherited:TOrdinaryConstructorLeaf = New TOrdinaryConstructorLeaf(42)
+If directInherited.value <> 42 Or directInherited.note <> "base default" Or directInherited.middle <> "middle" Or directInherited.leaf <> 9 Then Throw "direct New skipped an imported initializer"
+Local inherited:TOrdinaryConstructorLeaf = MakeImportedWithArgument<TOrdinaryConstructorLeaf, Int>(43)
+If inherited.value <> 43 Or inherited.note <> "base default" Or inherited.middle <> "middle" Or inherited.leaf <> 9 Or inherited.RuntimeKind() <> "leaf" Then Throw "New T skipped an imported initializer or lost the runtime type"
+Local inheritedAcrossUnits:TSeparateConstructorChild = MakeWithLiteral<TSeparateConstructorChild>()
+If inheritedAcrossUnits.value <> 42 Or inheritedAcrossUnits.middle <> "middle" Or inheritedAcrossUnits.leaf <> 9 Or inheritedAcrossUnits.child <> "separate child" Then Throw "New T skipped intermediate initializers across units"
+Local localImported:TLocalImportedConstructorChild = MakeImportedWithArgument<TLocalImportedConstructorChild, Int>(44)
+If localImported.value <> 44 Or localImported.middle <> "middle" Or localImported.leaf <> 9 Or localImported.child <> "separate child" Or localImported.localLabel <> "local from imported" Then Throw "New T skipped an initializer for a local child of an imported Type"
+Local shadowed:TLocalConstructorShadow = MakeWithLiteral<TLocalConstructorShadow>()
+If shadowed.value <> 84 Or shadowed.note <> "shadow default" Then Throw "New T selected a shadowed inherited constructor"
+Local ctorVar:Int = 41
+Local inheritedVar:TOrdinaryVarChild = MakeWithVarArgument<TOrdinaryVarChild>(ctorVar)
+If ctorVar <> 42 Or inheritedVar.value <> 42 Or inheritedVar.constructed <> "var child" Then Throw "New T did not forward an inherited Var constructor argument"
+Local inheritedOptional:TOrdinaryOptionalChild = New TOrdinaryOptionalChild()
+If inheritedOptional.value <> 0 Then Throw "inherited optional parameters replaced implicit New()"
+Local specializedChild:TSpecializedConstructorChild<Int> = MakeWithLiteral<TSpecializedConstructorChild<Int>>()
+If specializedChild.value <> 42 Or specializedChild.baseLabel <> "specialized base" Or specializedChild.childLabel <> "specialized child" Then Throw "New T skipped an initializer in generic inheritance"
+Local closedBaseChild:TClosedBaseConstructorChild = MakeWithLiteral<TClosedBaseConstructorChild>()
+If Not closedBaseChild.HasInitializedBase() Or closedBaseChild.childLabel <> "ordinary child" Then Throw "New T skipped an initializer in a closed generic base"
 
 Print "generic-struct-new-ok"

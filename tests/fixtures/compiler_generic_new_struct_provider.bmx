@@ -62,3 +62,66 @@ End Function
 Function MakeImportedWithOmission<T>:T()
 	Return New T(, 42)
 End Function
+
+Type TOrdinaryConstructorBase
+	Field value:Int
+	Field note:String
+
+	Method New(value:Int, note:String = "base default")
+		Self.value = value
+		Self.note = note
+	End Method
+
+	Method RuntimeKind:String()
+		Return "base"
+	End Method
+End Type
+
+Type TOrdinaryConstructorMiddle Extends TOrdinaryConstructorBase
+	Field middle:String = "middle"
+End Type
+
+Type TOrdinaryConstructorLeaf Extends TOrdinaryConstructorMiddle
+	Field leaf:Int = 9
+
+	Method RuntimeKind:String() Override
+		Return "leaf"
+	End Method
+End Type
+
+Type TOrdinaryVarBase
+	Field value:Int
+
+	Method New(value:Int Var)
+		value :+ 1
+		Self.value = value
+	End Method
+End Type
+
+Type TOrdinaryVarChild Extends TOrdinaryVarBase
+	Field constructed:String = "var child"
+End Type
+
+Type TOrdinaryOptionalBase
+	Field value:Int
+
+	Method New(value:Int = 42)
+		Self.value = value
+	End Method
+End Type
+
+Type TOrdinaryOptionalChild Extends TOrdinaryOptionalBase
+End Type
+
+Type TSpecializedConstructorBase<V>
+	Field value:V
+	Field baseLabel:String = "specialized base"
+
+	Method New(value:V)
+		Self.value = value
+	End Method
+End Type
+
+Type TSpecializedConstructorChild<V> Extends TSpecializedConstructorBase<V>
+	Field childLabel:String = "specialized child"
+End Type

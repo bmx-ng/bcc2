@@ -16,9 +16,10 @@ module_root="$sdk_root/mod/bcc2interfaceabi.mod"
 box_dir="$module_root/box.mod"
 owner_dir="$module_root/owner.mod"
 constructor_dir="$module_root/constructor.mod"
+constructor_child_dir="$module_root/constructorchild.mod"
 
 test ! -e "$module_root"
-mkdir -p "$box_dir" "$owner_dir" "$constructor_dir" "$output_root"
+mkdir -p "$box_dir" "$owner_dir" "$constructor_dir" "$constructor_child_dir" "$output_root"
 
 cleanup_module()
 {
@@ -31,8 +32,13 @@ cp "$fixture_dir/module_interface_abi_owner.bmx" "$owner_dir/owner.bmx"
 sed '/^SuperStrict$/a\
 Module Bcc2InterfaceAbi.Constructor
 ' "$fixture_dir/compiler_generic_new_struct_provider.bmx" > "$constructor_dir/constructor.bmx"
+sed -e '/^SuperStrict$/a\
+Module Bcc2InterfaceAbi.ConstructorChild
+' -e 's/^Import "compiler_generic_new_struct_provider\.bmx"$/Import Bcc2InterfaceAbi.Constructor/' \
+	"$fixture_dir/compiler_generic_inherited_child.bmx" > "$constructor_child_dir/constructorchild.bmx"
 constructor_source="$output_root/generic-new-struct-module.bmx"
-sed 's/^Import "compiler_generic_new_struct_provider\.bmx"$/Import Bcc2InterfaceAbi.Constructor/' \
+sed -e 's/^Import "compiler_generic_new_struct_provider\.bmx"$/Import Bcc2InterfaceAbi.Constructor/' \
+	-e 's/^Import "compiler_generic_inherited_child\.bmx"$/Import Bcc2InterfaceAbi.ConstructorChild/' \
 	"$fixture_dir/compiler_generic_new_struct_runtime.bmx" > "$constructor_source"
 
 check_output()
@@ -57,6 +63,7 @@ do
 	"$bmk" makemods -a -bcc2 "$@" Bcc2InterfaceAbi.Box
 	"$bmk" makemods -a -bcc2 "$@" Bcc2InterfaceAbi.Owner
 	"$bmk" makemods -a -bcc2 "$@" Bcc2InterfaceAbi.Constructor
+	"$bmk" makemods -a -bcc2 "$@" Bcc2InterfaceAbi.ConstructorChild
 	application="$output_root/imported-interface-abi-$mode"
 	"$bmk" makeapp -a -bcc2 -single "$@" -o "$application" "$fixture_dir/compiler_imported_interface_abi_app.bmx"
 	check_output "$application" imported-interface-abi-ok
