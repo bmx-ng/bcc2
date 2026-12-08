@@ -15,9 +15,10 @@ fixture_dir=$(CDPATH= cd -- "$(dirname -- "$0")/fixtures" && pwd)
 module_root="$sdk_root/mod/bcc2interfaceabi.mod"
 box_dir="$module_root/box.mod"
 owner_dir="$module_root/owner.mod"
+constructor_dir="$module_root/constructor.mod"
 
 test ! -e "$module_root"
-mkdir -p "$box_dir" "$owner_dir" "$output_root"
+mkdir -p "$box_dir" "$owner_dir" "$constructor_dir" "$output_root"
 
 cleanup_module()
 {
@@ -27,6 +28,23 @@ trap cleanup_module 0 HUP INT TERM
 
 cp "$fixture_dir/module_interface_abi_box.bmx" "$box_dir/box.bmx"
 cp "$fixture_dir/module_interface_abi_owner.bmx" "$owner_dir/owner.bmx"
+sed '/^SuperStrict$/a\
+Module Bcc2InterfaceAbi.Constructor
+' "$fixture_dir/compiler_generic_new_struct_provider.bmx" > "$constructor_dir/constructor.bmx"
+constructor_source="$output_root/generic-new-struct-module.bmx"
+sed 's/^Import "compiler_generic_new_struct_provider\.bmx"$/Import Bcc2InterfaceAbi.Constructor/' \
+	"$fixture_dir/compiler_generic_new_struct_runtime.bmx" > "$constructor_source"
+
+check_output()
+{
+	executable=$1
+	if test -f "$executable.exe"
+	then
+		executable="$executable.exe"
+	fi
+	result=$("$executable" | tail -n 1 | tr -d '\r')
+	test "$result" = "$2"
+}
 
 for mode in debug release
 do
@@ -38,15 +56,13 @@ do
 	fi
 	"$bmk" makemods -a -bcc2 "$@" Bcc2InterfaceAbi.Box
 	"$bmk" makemods -a -bcc2 "$@" Bcc2InterfaceAbi.Owner
+	"$bmk" makemods -a -bcc2 "$@" Bcc2InterfaceAbi.Constructor
 	application="$output_root/imported-interface-abi-$mode"
 	"$bmk" makeapp -a -bcc2 -single "$@" -o "$application" "$fixture_dir/compiler_imported_interface_abi_app.bmx"
-	executable=$application
-	if test -f "$application.exe"
-	then
-		executable="$application.exe"
-	fi
-	result=$("$executable" | tail -n 1 | tr -d '\r')
-	test "$result" = "imported-interface-abi-ok"
+	check_output "$application" imported-interface-abi-ok
+	constructor_application="$output_root/generic-new-struct-module-$mode"
+	"$bmk" makeapp -a -bcc2 "$@" -o "$constructor_application" "$constructor_source"
+	check_output "$constructor_application" generic-struct-new-ok
 done
 
 echo "bcc2 imported interface ABI regression passed"
