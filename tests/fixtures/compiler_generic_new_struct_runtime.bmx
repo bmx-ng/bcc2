@@ -79,6 +79,27 @@ Type TLocalConstructorBase
 	End Method
 End Type
 
+Global defaultBaseCalls:Int
+Global parameterizedBaseCalls:Int
+
+Type TLocalMixedBase
+	Field value:Int
+
+	Method New()
+		defaultBaseCalls :+ 1
+	End Method
+
+	Method New(value:Int)
+		parameterizedBaseCalls :+ 1
+		Self.value = value
+	End Method
+End Type
+
+Type TLocalMixedChild<V> Extends TLocalMixedBase
+	Field label:String = "local mixed child"
+	Field payload:V
+End Type
+
 Type TLocalConstructorChild Extends TLocalConstructorBase
 	Field label:String = "local child"
 End Type
@@ -207,6 +228,25 @@ If inheritedOptional.value <> 0 Then Throw "inherited optional parameters replac
 Local specializedChild:TSpecializedConstructorChild<Int> = MakeWithLiteral<TSpecializedConstructorChild<Int>>()
 If specializedChild.value <> 42 Or specializedChild.baseLabel <> "specialized base" Or specializedChild.childLabel <> "specialized child" Then Throw "New T skipped an initializer in generic inheritance"
 Local closedBaseChild:TClosedBaseConstructorChild = MakeWithLiteral<TClosedBaseConstructorChild>()
-If Not closedBaseChild.HasInitializedBase() Or closedBaseChild.childLabel <> "ordinary child" Then Throw "New T skipped an initializer in a closed generic base"
+If closedBaseChild.value <> 42 Or closedBaseChild.baseLabel <> "specialized base" Or closedBaseChild.childLabel <> "ordinary child" Then Throw "New T skipped an initializer in a closed generic base"
+Local closedStringBase:TClosedStringBaseChild = New TClosedStringBaseChild()
+closedStringBase.value = "closed field"
+closedStringBase.baseLabel :+ " updated"
+If closedStringBase.value <> "closed field" Or closedStringBase.baseLabel <> "specialized base updated" Then Throw "direct field access lost the closed generic field's type or storage"
+
+Local localMixed:TLocalMixedChild<Int> = MakeWithLiteral<TLocalMixedChild<Int>>()
+If localMixed.value <> 42 Or localMixed.label <> "local mixed child" Or defaultBaseCalls <> 0 Or parameterizedBaseCalls <> 1 Then Throw "New T did not run the selected base constructor exactly once"
+Local localMixedDefault:TLocalMixedChild<Int> = New TLocalMixedChild<Int>()
+If defaultBaseCalls <> 1 Or localMixedDefault.value <> 0 Or localMixedDefault.label <> "local mixed child" Then Throw "implicit New did not call the default base constructor"
+
+Local directMixed:TMixedConstructorChild<String> = New TMixedConstructorChild<String>(42, "explicit note")
+If directMixed.value <> 42 Or directMixed.note <> "explicit note" Or directMixed.mixedLabel <> "mixed child" Or directMixed.RuntimeKind() <> "mixed" Then Throw "direct generic New lost the inherited constructor or runtime type"
+Local mixed:TMixedConstructorGrandchild<Int> = MakeImportedWithArgument<TMixedConstructorGrandchild<Int>, Int>(43)
+If mixed.value <> 43 Or mixed.note <> "base default" Or mixed.middle <> "middle" Or mixed.leaf <> 9 Or mixed.mixedLabel <> "mixed child" Or mixed.grandchildLabel <> "mixed grandchild" Then Throw "imported New T skipped an initializer in mixed inheritance"
+Local mixedVarArgument:Int = 41
+Local mixedVar:TMixedVarChild<String> = MakeWithVarArgument<TMixedVarChild<String>>(mixedVarArgument)
+If mixedVarArgument <> 42 Or mixedVar.value <> 42 Or mixedVar.constructed <> "var child" Then Throw "New T lost a Var argument for a generic subclass"
+Local closedMixed:TClosedMixedConstructorChild = MakeWithLiteral<TClosedMixedConstructorChild>()
+If closedMixed.value <> 42 Or closedMixed.note <> "base default" Or closedMixed.mixedLabel <> "mixed child" Or closedMixed.closedLabel <> "closed mixed child" Then Throw "ordinary subclass skipped a mixed generic base initializer"
 
 Print "generic-struct-new-ok"

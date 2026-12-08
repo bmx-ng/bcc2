@@ -102,6 +102,10 @@ Type TOrdinaryVarChild Extends TOrdinaryVarBase
 	Field constructed:String = "var child"
 End Type
 
+Type TMixedVarChild<V> Extends TOrdinaryVarChild
+	Field payload:V
+End Type
+
 Type TOrdinaryOptionalBase
 	Field value:Int
 
@@ -124,4 +128,17 @@ End Type
 
 Type TSpecializedConstructorChild<V> Extends TSpecializedConstructorBase<V>
 	Field childLabel:String = "specialized child"
+End Type
+
+Type TMixedConstructorChild<V> Extends TOrdinaryConstructorLeaf
+	Field payload:V
+	Field mixedLabel:String = "mixed child"
+
+	Method RuntimeKind:String() Override
+		Return "mixed"
+	End Method
+End Type
+
+Type TMixedConstructorGrandchild<V> Extends TMixedConstructorChild<V>
+	Field grandchildLabel:String = "mixed grandchild"
 End Type

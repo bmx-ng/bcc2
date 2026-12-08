@@ -8,8 +8,11 @@ End Type
 
 Type TClosedBaseConstructorChild Extends TSpecializedConstructorBase<Int>
 	Field childLabel:String = "ordinary child"
+End Type
 
-	Method HasInitializedBase:Int()
-		Return value = 42 And baseLabel = "specialized base"
-	End Method
+Type TClosedStringBaseChild Extends TSpecializedConstructorBase<String>
+End Type
+
+Type TClosedMixedConstructorChild Extends TMixedConstructorChild<Int>
+	Field closedLabel:String = "closed mixed child"
 End Type
