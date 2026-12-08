@@ -51,6 +51,7 @@ expect_failure direct-new-numeric "BMX3353: Cannot use New to create a value of 
 expect_failure generic-new-numeric "BMX3353: Cannot use New to create a value of numeric type 'Int'" generic_negative_new_numeric.bmx
 expect_failure generic-new-ambiguous-struct BMX3303 generic_negative_new_ambiguous_struct.bmx
 expect_failure generic-new-inaccessible-struct BMX3317 generic_negative_new_inaccessible_struct.bmx
+expect_failure generic-new-invalid-argument BMX3302 generic_negative_new_argument.bmx
 for case_name in direct-new-numeric generic-new-numeric
 do
 	if grep -Eq 'BMXC1012|BMXC1015|BMXC3026' "$output_root/negative/$case_name/output.txt"
