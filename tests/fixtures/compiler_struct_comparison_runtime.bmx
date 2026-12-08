@@ -41,6 +41,43 @@ Struct SGenericKey<T>
 	Field rank:T
 End Struct
 
+Struct SEmpty
+End Struct
+
+Struct SNullOperators
+	Field rank:Int
+
+	Method Operator=:Int(other:SNullOperators)
+		rank :+ 1
+		Return 4 + other.rank
+	End Method
+
+	Method Operator<>:Int(other:SNullOperators)
+		rank :+ 1
+		Return 7 + other.rank
+	End Method
+End Struct
+
+Struct SVarNullOperator
+	Method Operator=:Int(other:SVarNullOperator Var)
+		Return 8
+	End Method
+End Struct
+
+Struct SStoredValue<T>
+	Field value:T
+End Struct
+
+Struct SGenericNullOperators<T>
+	Field rank:Int
+	Field value:T
+
+	Method Operator=:Int(other:SGenericNullOperators<T>)
+		rank :+ 1
+		Return 5 + other.rank
+	End Method
+End Struct
+
 Struct SFloatKey
 	Field value:Float
 End Struct
@@ -61,6 +98,50 @@ End Function
 
 Function CompareValues<T>:Int(a:T, b:T)
 	Return DefaultComparator_Compare(a, b)
+End Function
+
+Function EqualNull<T>:Int(value:T Var)
+	Return value = Null
+End Function
+
+Function UnequalNull<T>:Int(value:T Var)
+	Return value <> Null
+End Function
+
+Function NullEqual<T>:Int(value:T)
+	Return Null = value
+End Function
+
+Function NullUnequal<T>:Int(value:T)
+	Return Null <> value
+End Function
+
+Function CountedValue<T>:T(value:T, calls:Int Var)
+	calls :+ 1
+	Return value
+End Function
+
+Function EqualTemporaryNull<T>:Int(value:T, calls:Int Var)
+	Return CountedValue<T>(value, calls) = Null
+End Function
+
+Function StoreValue<T>:SStoredValue<T>(value:T)
+	Local stored:SStoredValue<T>
+	stored.value = value
+	Return stored
+End Function
+
+Function EqualTemporaryMemberNull<T>:Int(value:T)
+	Return StoreValue<T>(value).value = Null
+End Function
+
+Function GridValue<T>:T[,](grid:T[,], calls:Int Var)
+	calls :+ 1
+	Return grid
+End Function
+
+Function EqualGridElementNull<T>:Int(grid:T[,], calls:Int Var)
+	Return GridValue<T>(grid, calls)[0, 0] = Null
 End Function
 
 Global evaluationOrder:Int
@@ -135,5 +216,39 @@ ordinary.value = 1
 unordered.value = zero / zero
 If unordered = unordered Or DefaultComparator_Compare(unordered, unordered) <> 0 Then Throw "floating-point equality and ordering were conflated"
 If DefaultComparator_Compare(ordinary, unordered) >= 0 Or DefaultComparator_Compare(unordered, ordinary) <= 0 Then Throw "NaN did not sort after ordinary numbers"
+
+Local empty:SEmpty
+If empty = Null Or Null = empty Then Throw "a value Struct equalled Null"
+If Not (empty <> Null) Or Not (Null <> empty) Then Throw "a value Struct was not distinct from Null"
+If EqualNull<SEmpty>(empty) Or Not UnequalNull<SEmpty>(empty) Then Throw "generic value Struct comparison with Null failed"
+If NullEqual<SGenericKey<Int>>(genericLeft) Or Not NullUnequal<SGenericKey<Int>>(genericLeft) Then Throw "generic Null comparison with a specialized Struct failed"
+If genericLeft = Null Or Null = genericLeft Or Not (genericLeft <> Null) Or Not (Null <> genericLeft) Then Throw "specialized Struct comparison with Null failed"
+
+evaluationOrder = 0
+If MakeKey(1) = Null Or Not (Null <> MakeKey(2)) Then Throw "Struct-returning call compared incorrectly with Null"
+If evaluationOrder <> 12 Then Throw "Struct comparison skipped or repeated a call"
+If False And (MakeKey(3) <> Null) Then Throw "short-circuited Struct comparison ran"
+If evaluationOrder <> 12 Then Throw "short-circuited Struct comparison evaluated its operand"
+Local genericCalls:Int
+If EqualTemporaryNull<SKey>(a, genericCalls) Or genericCalls <> 1 Then Throw "generic Struct comparison skipped or repeated a call"
+
+Local overloaded:SNullOperators
+If (overloaded = Null) <> 4 Or (overloaded <> Null) <> 7 Or overloaded.rank <> 2 Then Throw "Struct Null comparison bypassed its operator"
+If (Null = overloaded) Or Not (Null <> overloaded) Or overloaded.rank <> 2 Then Throw "Null became an operator receiver"
+If EqualNull<SNullOperators>(overloaded) <> 4 Or UnequalNull<SNullOperators>(overloaded) <> 7 Or overloaded.rank <> 4 Then Throw "generic Struct Null comparison bypassed its operator"
+If EqualTemporaryNull<SNullOperators>(overloaded, genericCalls) <> 4 Or overloaded.rank <> 4 Or genericCalls <> 2 Then Throw "temporary Struct receiver lost its generic operator"
+If EqualTemporaryMemberNull<SNullOperators>(overloaded) <> 4 Then Throw "temporary Struct field lost its generic operator"
+Local grid:SNullOperators[,] = New SNullOperators[1, 1]
+If EqualGridElementNull<SNullOperators>(grid, genericCalls) <> 4 Or grid[0, 0].rank <> 1 Or genericCalls <> 3 Then Throw "computed array receiver lost its operator or evaluated twice"
+Local varOnly:SVarNullOperator
+If varOnly = Null Or EqualNull<SVarNullOperator>(varOnly) Then Throw "an inapplicable Var operator displaced the fallback"
+Local genericOverloaded:SGenericNullOperators<Int>
+If EqualNull<SGenericNullOperators<Int>>(genericOverloaded) <> 5 Or genericOverloaded.rank <> 1 Then Throw "specialized generic Struct lost its Null operator"
+If Not UnequalNull<SGenericNullOperators<Int>>(genericOverloaded) Or genericOverloaded.rank <> 1 Then Throw "missing inequality operator did not fall back"
+
+Local valuePointer:SKey Ptr
+If Not (valuePointer = Null) Or Not (Null = valuePointer) Then Throw "a Null Struct pointer compared as a value"
+valuePointer = Varptr a
+If valuePointer = Null Or Null = valuePointer Then Throw "a valid Struct pointer compared as Null"
 
 Print "struct-comparison-ok"

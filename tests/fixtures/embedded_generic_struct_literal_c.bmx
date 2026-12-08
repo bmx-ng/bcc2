@@ -92,6 +92,9 @@ Struct SLabel<T>
 	Method Touch()
 		ConsumeLabels("touch", "!")
 	End Method
+	Method IsNullValue:Int()
+		Return Self = Null
+	End Method
 End Struct
 
 Local label:SLabel<String> = New SLabel<String>
@@ -110,3 +113,4 @@ Local sequencedConcat:String = label.SequencedConcat()
 Local exchanged:String = label.Exchange()
 Local mixed:String = label.Mixed()
 label.Touch()
+If Null = label Or label.IsNullValue() Then value = "unexpected"
