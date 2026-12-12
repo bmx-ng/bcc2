@@ -117,4 +117,13 @@ End Type
 Local child:TChild = New TChild
 PROGRAM
 expect_error missing-override BMX3316
+cat > "$output_root/unconstrained-cast.bmx" <<'PROGRAM'
+SuperStrict
+Framework BRL.Blitz
+Function FormatValue<T>:String(value:T)
+	Return String(value)
+End Function
+PROGRAM
+expect_error unconstrained-cast BMX3312
+
 echo "bcc2 generic constraint overload regression passed"

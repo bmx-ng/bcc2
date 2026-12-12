@@ -8,6 +8,27 @@ Function PickKind<T>:Int(value:T) Where T Extends String
 	Return 2
 End Function
 
+Function FormatValue<T>:String(value:T) Where T Is Numeric
+	Return String(value)
+End Function
+
+Function FormatValue<T>:String(value:T) Where T Extends String
+	Return "Hello " + value
+End Function
+
+Function NumericTextArgument:String(value:String)
+	Return value
+End Function
+
+Function FormatIntegral<T>:String(value:T) Where T Is Integral
+	Return NumericTextArgument(value)
+End Function
+
+Function FormatFloating<T>:String(value:T) Where T Is Floating
+	Local text:String = value
+	Return text
+End Function
+
 Function ForwardNumeric<T>:Int(value:T) Where T Is Numeric
 	Return PickKind<T>(value)
 End Function
