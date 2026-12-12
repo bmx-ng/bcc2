@@ -16,4 +16,6 @@ mkdir -p "$output_root"
 "$test_dir/run_numeric_generic_constraint_runtime_regression.sh" "$bmk" "$output_root/runtime"
 "$test_dir/run_numeric_generic_constraint_module_regression.sh" "$bmk" "$output_root/module"
 
+"$test_dir/run_generic_constraint_overload_regression.sh" "$bmk" "$output_root/overloads"
+
 echo "numeric generic constraint matrix regression passed"
