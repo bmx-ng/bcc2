@@ -95,6 +95,26 @@ Type TRegistryConstructorMiddle<T> Extends TRegistryConstructorBase<T>
 	Field labelText:String = "middle"
 End Type
 
+Type TGenericConstructorImplicit<T> Extends TRegistryConstructorMiddle<T>
+	Method New()
+		stamp :* 10
+	End Method
+End Type
+
+Type TGenericConstructorExplicit<T> Extends TRegistryConstructorBase<T>
+	Method New()
+		Super.New()
+		stamp :* 10
+	End Method
+End Type
+
+Type TGenericConstructorExplicitOverload<T> Extends TRegistryConstructorBase<T>
+	Method New()
+		Super.New(7)
+		stamp :* 10
+	End Method
+End Type
+
 Type TRegistryConstructorImplicit Extends TRegistryConstructorMiddle<String>
 	Field childField:Int = 18
 End Type
