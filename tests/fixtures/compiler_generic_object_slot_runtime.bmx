@@ -55,8 +55,38 @@ Function ExerciseObjectSlots<T>:Int(value:TObjectSlotBase, other:Object)
 	Return 0
 End Function
 
+Type TGenericRootSlot<T> Where T Extends Object
+	Method ToString:String() Override Final
+		Return Super.ToString()
+	End Method
+
+	Method ParentText:String()
+		Return "root:" + Super.ToString()
+	End Method
+End Type
+
+Type TGenericBaseSlot<T> Extends TObjectSlotBase
+	Method ParentText:String()
+		Return Super.ToString()
+	End Method
+End Type
+
+Type TGenericBaseSlotChild Extends TGenericBaseSlot<String>
+	Method ToString:String() Override
+		Return "child"
+	End Method
+End Type
+
 Local value:TObjectSlotBase = New TObjectSlotDerived
 Local result:Int = ExerciseObjectSlots<String>(value, value)
 If result Then RuntimeError "generic Object-slot dispatch failed: " + result
+
+Local root:TGenericRootSlot<TObjectSlotBase> = New TGenericRootSlot<TObjectSlotBase>
+Local rootText:String = root.ParentText()
+If Not rootText.StartsWith("root:") Or rootText.Length <= 5 Then RuntimeError "generic Super/Object dispatch failed: " + rootText
+
+Local child:TGenericBaseSlotChild = New TGenericBaseSlotChild
+If child.ToString() <> "child" Then RuntimeError "child Object-slot override failed"
+If child.ParentText() <> "base" Then RuntimeError "generic Super/base dispatch failed"
 
 Print "generic Object-slot dispatch passed"
