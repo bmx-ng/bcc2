@@ -39,4 +39,51 @@ Catch error:TNullFunctionException
 	Print "null closure rejected"
 End Try
 
+Type TClosureTask
+	Field callback:Closure<()>
+
+	Method New(callback:Closure<()>)
+		Self.callback = callback
+		callback()
+	End Method
+
+	Method New(value:Int)
+		Throw "selected the non-callable constructor"
+	End Method
+End Type
+
+Struct SClosureResult
+	Field value:Int
+
+	Method New(callback:Closure<Int(input:Int)>, input:Int)
+		value = callback(input)
+	End Method
+End Struct
+
+Type TGenericClosureResult<T>
+	Field value:T
+
+	Method New(callback:Closure<T()>)
+		value = callback()
+	End Method
+End Type
+
+Local calls:Int
+Local task:TClosureTask = New TClosureTask(Function()
+	calls :+ 1
+End Function)
+If calls <> 1 Then Throw "constructor did not invoke the capturing Closure"
+task.callback()
+If calls <> 2 Then Throw "constructor did not retain the capturing Closure"
+
+Local computed:SClosureResult = New SClosureResult(Function(input)
+	Return input + calls
+End Function, 40)
+If computed.value <> 42 Then Throw "struct constructor did not supply the Closure parameter type"
+
+Local genericResult:TGenericClosureResult<String> = New TGenericClosureResult<String>(Function()
+	Return "generic closure"
+End Function)
+If genericResult.value <> "generic closure" Then Throw "generic constructor did not supply the concrete Closure return type"
+
 Print "closure-ok"
