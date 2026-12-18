@@ -4,6 +4,8 @@ Framework BRL.StandardIO
 Import Collections.TreeMap
 Import Collections.TreeSet
 Import Collections.ArraySort
+Import Collections.HashSet
+Import Math.Vector
 
 Struct SInner
 	Field label:String
@@ -24,6 +26,36 @@ Struct SExplicitEquality
 
 	Method Operator<>:Int(other:SExplicitEquality)
 		Return 3
+	End Method
+
+	Method HashCode:UInt(seed:UInt)
+		Return seed
+	End Method
+End Struct
+
+Struct SHashedKey
+	Field key:Int
+	Field payload:Int
+
+	Method Operator=:Int(other:SHashedKey)
+		Return key = other.key
+	End Method
+
+	Method HashCode:UInt()
+		Return UInt(key) + 10:UInt
+	End Method
+End Struct
+
+Struct SGenericHashedKey<T>
+	Field key:Int
+	Field payload:T
+
+	Method Operator=:Int(other:SGenericHashedKey<T>)
+		Return key = other.key
+	End Method
+
+	Method HashCode:UInt()
+		Return UInt(key) + 20:UInt
 	End Method
 End Struct
 
@@ -87,6 +119,38 @@ Type TReverseComparator Implements IComparator<SKey>
 		Return DefaultComparator_Compare(b, a)
 	End Method
 End Type
+
+Type TPointEquality Implements IEqualityComparator<SVec2D>
+	Field equalityCalls:Int
+	Field hashCalls:Int
+
+	Method Equals:Int(a:SVec2D, b:SVec2D) Override
+		equalityCalls :+ 1
+		Return a.x = b.x And a.y = b.y
+	End Method
+
+	Method HashCode:UInt(value:SVec2D) Override
+		hashCalls :+ 1
+		Return UInt(value.x) * UInt(31) + UInt(value.y)
+	End Method
+End Type
+
+Type TPointOrder Implements IComparator<SVec2D>
+	Field compareCalls:Int
+
+	Method Compare:Int(a:SVec2D, b:SVec2D) Override
+		compareCalls :+ 1
+		If a.x < b.x Then Return -1
+		If a.x > b.x Then Return 1
+		If a.y < b.y Then Return -1
+		If a.y > b.y Then Return 1
+		Return 0
+	End Method
+End Type
+
+Function HashValue<T>:UInt(value:T)
+	Return DefaultComparator_HashCode(value)
+End Function
 
 Function Equal<T>:Int(a:T, b:T)
 	Return a = b
@@ -250,5 +314,49 @@ Local valuePointer:SKey Ptr
 If Not (valuePointer = Null) Or Not (Null = valuePointer) Then Throw "a Null Struct pointer compared as a value"
 valuePointer = Varptr a
 If valuePointer = Null Or Null = valuePointer Then Throw "a valid Struct pointer compared as Null"
+
+Local pointEquality:TPointEquality = New TPointEquality
+Local hashPoints:THashSet<SVec2D> = New THashSet<SVec2D>(pointEquality)
+Local firstPoint:SVec2D = New SVec2D(1, 2)
+Local secondPoint:SVec2D = New SVec2D(2, 1)
+If Not hashPoints.Add(firstPoint) Or Not hashPoints.Add(secondPoint) Then Throw "hash set rejected distinct vector values"
+If hashPoints.Add(New SVec2D(1, 2)) Or Not hashPoints.Contains(firstPoint) Or Not hashPoints.Remove(secondPoint) Then Throw "hash set lost vector equality"
+If Not pointEquality.hashCalls Or Not pointEquality.equalityCalls Then Throw "hash set bypassed the custom vector comparator"
+
+Local pointOrder:TPointOrder = New TPointOrder
+Local treePoints:TTreeSet<SVec2D> = New TTreeSet<SVec2D>(pointOrder)
+If Not treePoints.Add(secondPoint) Or Not treePoints.Add(firstPoint) Or treePoints.Add(New SVec2D(1, 2)) Then Throw "tree set lost vector ordering or equality"
+Local ordered:SVec2D[] = treePoints.ToArray()
+If Not pointOrder.compareCalls Or ordered.Length <> 2 Or ordered[0].x <> 1 Or ordered[1].x <> 2 Then Throw "tree set bypassed the custom vector comparator"
+
+Local defaultFloatKeys:THashSet<SFloatKey> = New THashSet<SFloatKey>
+Local positiveZero:SFloatKey, negativeZero:SFloatKey
+negativeZero.value = -zero
+If Not defaultFloatKeys.Add(positiveZero) Or defaultFloatKeys.Add(negativeZero) Then Throw "equal signed zeros were hashed differently"
+If HashValue<SFloatKey>(positiveZero) = HashValue<SFloatKey>(ordinary) Then Throw "default struct hashing ignored the floating-point field"
+Local defaultGenericKeys:THashSet<SGenericKey<Int>> = New THashSet<SGenericKey<Int>>
+If Not defaultGenericKeys.Add(genericLeft) Or Not defaultGenericKeys.Add(genericRight) Or defaultGenericKeys.Add(genericLeft) Then Throw "hash set lost specialized generic struct keys"
+Local explicitKeys:THashSet<SExplicitEquality> = New THashSet<SExplicitEquality>
+Local explicitLeft:SExplicitEquality, explicitRight:SExplicitEquality
+explicitLeft.rank = 7
+explicitRight.rank = 9
+If HashValue<SExplicitEquality>(explicitLeft) <> UInt(0) Then Throw "a HashCode overload with an argument replaced the default hash"
+If Not explicitKeys.Add(explicitLeft) Or explicitKeys.Add(explicitRight) Then Throw "default hashing disagreed with the custom struct equality operator"
+
+Local hashed:SHashedKey, equalHashed:SHashedKey
+hashed.key = 3
+equalHashed.key = 3
+equalHashed.payload = 9
+Local hashedKeys:THashSet<SHashedKey> = New THashSet<SHashedKey>
+If HashValue<SHashedKey>(hashed) <> UInt(13) Then Throw "default hashing ignored the struct HashCode method"
+If Not hashedKeys.Add(hashed) Or hashedKeys.Add(equalHashed) Or Not hashedKeys.Contains(equalHashed) Then Throw "struct HashCode disagreed with custom equality"
+
+Local genericHashed:SGenericHashedKey<String>, equalGenericHashed:SGenericHashedKey<String>
+genericHashed.key = 4
+equalGenericHashed.key = 4
+equalGenericHashed.payload = "ignored"
+Local genericHashedKeys:THashSet<SGenericHashedKey<String>> = New THashSet<SGenericHashedKey<String>>
+If HashValue<SGenericHashedKey<String>>(genericHashed) <> UInt(24) Then Throw "default hashing ignored the specialized struct HashCode method"
+If Not genericHashedKeys.Add(genericHashed) Or genericHashedKeys.Add(equalGenericHashed) Then Throw "generic struct HashCode disagreed with custom equality"
 
 Print "struct-comparison-ok"
