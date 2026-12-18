@@ -113,7 +113,7 @@ tests/run_numeric_generic_constraint_matrix_regression.sh /path/to/bmk /tmp/nume
 
 ### Compiler CI
 
-Run the same desktop checks used on pushes with a private SDK containing the
+Run the same desktop checks used in CI with a private SDK containing the
 candidate `bin/bcc` and `bin/bmk`. Give each run a new output directory.
 
 ```sh
@@ -148,7 +148,8 @@ already downloaded copy of the same archive.
 
 The reusable workflow lives in this repo. The `blitzmax.mod` caller needs that
 workflow on bcc2's `master` branch, so merge the bcc2 CI changes first. Both
-callers test the triggering revision and default to `master` for the companion
-repository. Use manual dispatch to choose a companion ref when testing paired
-changes. The Tuesday run and manual full runs also provision a separate legacy
-SDK for differential checks.
+callers run on pull requests and on pushes to `master`. Pull request runs test
+GitHub's proposed merge, including when a contributor pushes to the PR branch.
+Both callers default to `master` for the companion repository. Use manual
+dispatch to choose a companion ref when testing paired changes. The Tuesday run
+and manual full runs also provision a separate legacy SDK for differential checks.

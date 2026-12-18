@@ -2,6 +2,7 @@ name: Compiler CI
 
 on:
   push:
+    branches: [master]
   pull_request:
   schedule:
     - cron: '30 3 * * 2'
