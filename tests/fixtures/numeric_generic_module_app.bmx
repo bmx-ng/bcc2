@@ -1,4 +1,5 @@
 SuperStrict
+Framework BRL.StandardIO
 Import Bcc2NumericConstraintTest.Owner
 Local value:Float = 0.5
 If ModuleClamp(value, 0, 1) <> value Then Throw "imported Numeric routine"

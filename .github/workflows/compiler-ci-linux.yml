@@ -61,7 +61,9 @@ jobs:
       - name: Install native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential libgl1-mesa-dev libglu1-mesa-dev libx11-dev libxpm-dev libasound2-dev
+          sudo apt-get install -y --no-install-recommends build-essential \
+            libgl1-mesa-dev libglu1-mesa-dev libx11-dev libxpm-dev libxft-dev libxxf86vm-dev \
+            libasound2-dev libpulse-dev libopenal-dev libfreetype-dev
       - name: Bootstrap and self-host bcc2
         shell: bash
         run: |

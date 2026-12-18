@@ -29,6 +29,7 @@ grep -q 'Where T Is Integral' "$interface"
 grep -q 'Where T Is Floating' "$interface"
 cat > "$output_root/rejected-type.bmx" <<'SOURCE'
 SuperStrict
+Framework BRL.Blitz
 Import Bcc2NumericConstraintTest.Owner
 Local bad:SIntegralBox<Float>
 SOURCE
@@ -39,6 +40,7 @@ fi
 grep -q 'BMX3209' "$output_root/rejected-type.log"
 cat > "$output_root/rejected-floating-type.bmx" <<'SOURCE'
 SuperStrict
+Framework BRL.Blitz
 Import Bcc2NumericConstraintTest.Owner
 Local bad:SFloatingBox<Int>
 SOURCE
@@ -49,6 +51,7 @@ fi
 grep -q 'BMX3209' "$output_root/rejected-floating-type.log"
 cat > "$output_root/rejected-routine.bmx" <<'SOURCE'
 SuperStrict
+Framework BRL.Blitz
 Import Bcc2NumericConstraintTest.Owner
 Local bad:String = ModuleClamp<String>("a", "a", "z")
 SOURCE
