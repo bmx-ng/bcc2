@@ -27,6 +27,36 @@ Struct SExplicitEquality
 	Method Operator<>:Int(other:SExplicitEquality)
 		Return 3
 	End Method
+
+	Method HashCode:UInt(seed:UInt)
+		Return seed
+	End Method
+End Struct
+
+Struct SHashedKey
+	Field key:Int
+	Field payload:Int
+
+	Method Operator=:Int(other:SHashedKey)
+		Return key = other.key
+	End Method
+
+	Method HashCode:UInt()
+		Return UInt(key) + 10:UInt
+	End Method
+End Struct
+
+Struct SGenericHashedKey<T>
+	Field key:Int
+	Field payload:T
+
+	Method Operator=:Int(other:SGenericHashedKey<T>)
+		Return key = other.key
+	End Method
+
+	Method HashCode:UInt()
+		Return UInt(key) + 20:UInt
+	End Method
 End Struct
 
 Struct SReverse
@@ -310,6 +340,23 @@ Local explicitKeys:THashSet<SExplicitEquality> = New THashSet<SExplicitEquality>
 Local explicitLeft:SExplicitEquality, explicitRight:SExplicitEquality
 explicitLeft.rank = 7
 explicitRight.rank = 9
+If HashValue<SExplicitEquality>(explicitLeft) <> UInt(0) Then Throw "a HashCode overload with an argument replaced the default hash"
 If Not explicitKeys.Add(explicitLeft) Or explicitKeys.Add(explicitRight) Then Throw "default hashing disagreed with the custom struct equality operator"
+
+Local hashed:SHashedKey, equalHashed:SHashedKey
+hashed.key = 3
+equalHashed.key = 3
+equalHashed.payload = 9
+Local hashedKeys:THashSet<SHashedKey> = New THashSet<SHashedKey>
+If HashValue<SHashedKey>(hashed) <> UInt(13) Then Throw "default hashing ignored the struct HashCode method"
+If Not hashedKeys.Add(hashed) Or hashedKeys.Add(equalHashed) Or Not hashedKeys.Contains(equalHashed) Then Throw "struct HashCode disagreed with custom equality"
+
+Local genericHashed:SGenericHashedKey<String>, equalGenericHashed:SGenericHashedKey<String>
+genericHashed.key = 4
+equalGenericHashed.key = 4
+equalGenericHashed.payload = "ignored"
+Local genericHashedKeys:THashSet<SGenericHashedKey<String>> = New THashSet<SGenericHashedKey<String>>
+If HashValue<SGenericHashedKey<String>>(genericHashed) <> UInt(24) Then Throw "default hashing ignored the specialized struct HashCode method"
+If Not genericHashedKeys.Add(genericHashed) Or genericHashedKeys.Add(equalGenericHashed) Then Throw "generic struct HashCode disagreed with custom equality"
 
 Print "struct-comparison-ok"
