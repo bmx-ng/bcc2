@@ -109,4 +109,26 @@ If structCallback(directValue) <> 42 Then RuntimeError "generic Struct callable-
 Local current:TGlobal = typeId.FindGlobal("Current")
 If Not current Or current.GetInt() <> 7 Or current.MetaData("category") <> "tls" Then RuntimeError "specialized ThreadedGlobal reflection address was not registered"
 
+Type TArrayReflectionAdapter<T>
+	Field info:TTypeId
+
+	Method RoundTrip:Object(value:Object)
+		Local items:T[] = New T[1]
+		info = TTypeId.ForObject(items)
+		info.SetArrayElement(items, 0, value)
+		Return info.GetArrayElement(items, 0)
+	End Method
+End Type
+
+Function RoundTripIntArray<T>:Int(items:T[], value:Int)
+	Local info:TTypeId = TTypeId.ForObject(items)
+	info.SetArrayElement(items, 0, value)
+	Return info.GetIntArrayElement(items, 0)
+End Function
+
+Local arrayAdapter:TArrayReflectionAdapter<String> = New TArrayReflectionAdapter<String>
+If String(arrayAdapter.RoundTrip("hello")) <> "hello" Then RuntimeError "generic array reflection lost the Object setter or getter"
+Local numbers:Int[1]
+If RoundTripIntArray<Int>(numbers, 42) <> 42 Or numbers[0] <> 42 Then RuntimeError "generic array reflection lost the Int setter overload"
+
 Print "bcc2 generic reflection runtime regression passed"
