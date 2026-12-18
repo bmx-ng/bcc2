@@ -168,6 +168,8 @@ def main():
             arguments = [units / "test_generic_specialization", sdk, destination]
         elif name == "generated_generic_seed_range":
             arguments += ["1338", "1339"]
+        elif name == "generic_production_matrix" and options.suite == "desktop":
+            arguments.append("--default-threading-only")
         elif name == "no_runtime_interface_regression":
             check(name, [["env", f"BCC2_TEST_COMPILER={bcc}", f"BCC2_TEST_SDK={sdk}",
                           "bash", wrappers[name]]])

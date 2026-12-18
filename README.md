@@ -124,7 +124,8 @@ The desktop suite builds the compiler and LSP test programs and runs the
 desktop, generic, closure, protocol, and incremental build checks, along with
 targeted numeric, reflection, and ORM regressions. The runner prints a summary
 and writes one log per check. Use `--suite full` to include the other shell
-regressions. The full suite reports checks that need a different host,
+regressions and the explicit-threading rows of the generic production matrix.
+The full suite reports checks that need a different host,
 `--reference-sdk` for legacy comparisons, or `--esp32` for ESP-IDF checks.
 Run sequentially within each SDK because some tests create temporary modules
 or change SDK configuration.
