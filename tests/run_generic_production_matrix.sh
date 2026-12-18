@@ -63,5 +63,6 @@ if [ "${3:-}" != "--default-threading-only" ]; then
 fi
 
 "$(dirname -- "$0")/run_imported_interface_abi_regression.sh" "$bmk_path" "$output_root/imported-interface-abi"
+"$(dirname -- "$0")/run_generic_shadowed_field_regression.sh" "$bmk_path" "$output_root/shadowed-field"
 
 echo "bcc2 generic production matrix passed: $(uname -s) $(uname -m)"
