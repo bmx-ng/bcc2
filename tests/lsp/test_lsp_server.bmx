@@ -8,18 +8,28 @@ Import BRL.BankStream
 Import BRL.FileSystem
 Import BRL.TextStream
 
+' The real-SDK navigation and analysis fixtures read these published interfaces.
+Import BRL.Font
+Import BRL.Path
+Import BRL.Pixmap
+Import BRL.Reflection
+Import BRL.System
+Import Collections.HashMap
+Import Collections.LinkedList
+Import Collections.Queue
+
 Function Check(condition:Int, message:String)
 	If Not condition Then Throw message
 End Function
 
 Function TestSdkPath:String()
-	Local referenceSdk:String = RealPath(AppDir + "/../../../BlitzMax")
-	If TestSdkComplete(referenceSdk) Then Return referenceSdk
 	Try
 		Local installed:String = BlitzMaxPath()
 		If TestSdkComplete(installed) Then Return installed
 	Catch exception:Object
 	End Try
+	Local referenceSdk:String = RealPath(AppDir + "/../../../BlitzMax")
+	If TestSdkComplete(referenceSdk) Then Return referenceSdk
 	Local workspaceSdk:String = RealPath(AppDir + "/../../../BlitzMax-bcc2")
 	If TestSdkComplete(workspaceSdk) Then Return workspaceSdk
 	Throw "LSP tests could not locate a complete BlitzMax SDK containing the core and module-source fixtures"
@@ -1643,7 +1653,6 @@ Local importedFallbackHint:TJSONObject = FindInlayHint(importedGenericHints, 3, 
 Check(InlayTooltip(importedFallbackHint).Contains("`fallback: String`") And InlayTooltip(importedFallbackHint).Contains("Declared as: `fallback: T`"), "imported generic parameter hints show instantiated and declared types")
 DeleteDir(provenanceSdk, True)
 Local optionalTestConfiguration:TLspWorkspaceConfiguration = snapshotConfiguration.Copy()
-optionalTestConfiguration.sdkPath = RealPath(AppDir + "/../../../BlitzMax-bcc2")
 Local optionalTestContext:TLspWorkspaceContext = TLspWorkspaceContext.Create("file:///optional-tests", "optional-tests", optionalTestConfiguration, New TLspDependencyCache)
 Local optionalTestSourcePath:String = NormalizeWorkspacePath(optionalTestConfiguration.sdkPath) + "/mod/brl.mod/optional.mod/tests/test.bmx"
 Local optionalTestDocument:TLspDocument = New TLspDocument

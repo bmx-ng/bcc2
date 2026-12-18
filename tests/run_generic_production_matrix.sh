@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -ne 2 ]; then
-	echo "usage: $0 <bmk> <output-root>" >&2
+if [ "$#" -ne 2 ] && { [ "$#" -ne 3 ] || [ "$3" != "--default-threading-only" ]; }; then
+	echo "usage: $0 <bmk> <output-root> [--default-threading-only]" >&2
 	exit 1
 fi
 
@@ -57,8 +57,10 @@ run_configuration()
 # distinct canonical configurations.
 run_configuration debug-default -single
 run_configuration release-default -single -r
-run_configuration debug-explicit-threaded -single -h
-run_configuration release-explicit-threaded -single -h -r
+if [ "${3:-}" != "--default-threading-only" ]; then
+	run_configuration debug-explicit-threaded -single -h
+	run_configuration release-explicit-threaded -single -h -r
+fi
 
 "$(dirname -- "$0")/run_imported_interface_abi_regression.sh" "$bmk_path" "$output_root/imported-interface-abi"
 
