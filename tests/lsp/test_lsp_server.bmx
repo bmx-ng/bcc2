@@ -8,6 +8,16 @@ Import BRL.BankStream
 Import BRL.FileSystem
 Import BRL.TextStream
 
+' The real-SDK navigation and analysis fixtures read these published interfaces.
+Import BRL.Font
+Import BRL.Path
+Import BRL.Pixmap
+Import BRL.Reflection
+Import BRL.System
+Import Collections.HashMap
+Import Collections.LinkedList
+Import Collections.Queue
+
 Function Check(condition:Int, message:String)
 	If Not condition Then Throw message
 End Function
