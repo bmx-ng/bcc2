@@ -1,0 +1,99 @@
+name: Linux x64 compiler checks
+
+on:
+  workflow_call:
+    inputs:
+      bcc2_repository:
+        type: string
+        default: bmx-ng/bcc2
+      bcc2_ref:
+        type: string
+        default: master
+      blitzmax_repository:
+        type: string
+        default: bmx-ng/blitzmax.mod
+      blitzmax_ref:
+        type: string
+        default: master
+      suite:
+        type: string
+        default: desktop
+
+permissions:
+  contents: read
+
+jobs:
+  linux-x64:
+    name: Build and test bcc2 (Linux x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check out compiler and tests
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.bcc2_repository }}
+          ref: ${{ inputs.bcc2_ref }}
+          path: bcc2
+          persist-credentials: false
+      - name: Check out compiler modules
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ inputs.blitzmax_repository }}
+          ref: ${{ inputs.blitzmax_ref }}
+          path: blitzmax.mod
+          persist-credentials: false
+      - name: Check out the matching build manager
+        uses: actions/checkout@v6
+        with:
+          repository: bmx-ng/bmk2
+          ref: 3c32d01d477795f3611473ec5c94f9c5415a5e76
+          path: bmk2
+          persist-credentials: false
+      - name: Check out the ECS source fixture
+        uses: actions/checkout@v6
+        with:
+          repository: bmx-ng/ecs.mod
+          ref: d22298fd378693bed988ff463ca9e521bd3fbcc4
+          path: ecs.mod
+          persist-credentials: false
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential libgl1-mesa-dev libglu1-mesa-dev libx11-dev libxpm-dev libasound2-dev
+      - name: Bootstrap and self-host bcc2
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/bcc2-ci-logs"
+          bcc2/tests/bootstrap_linux_ci.sh "$RUNNER_TEMP/bcc2-sdk" blitzmax.mod bmk2 2>&1 |
+            tee "$RUNNER_TEMP/bcc2-ci-logs/bootstrap.log"
+      - name: Install the ECS source fixture
+        shell: bash
+        run: |
+          ecs_path="$RUNNER_TEMP/bcc2-sdk/BlitzMax/mod/ecs.mod"
+          mkdir "$ecs_path"
+          git -C ecs.mod archive HEAD | tar -xf - -C "$ecs_path"
+      - name: Run compiler checks
+        env:
+          TEST_SUITE: ${{ inputs.suite }}
+        shell: bash
+        run: |
+          reference=()
+          if [[ "$TEST_SUITE" == full ]]; then
+            mkdir "$RUNNER_TEMP/bcc2-reference"
+            tar -xJf "$RUNNER_TEMP/bcc2-sdk/seed.tar.xz" -C "$RUNNER_TEMP/bcc2-reference"
+            reference=(--reference-sdk "$RUNNER_TEMP/bcc2-reference/BlitzMax")
+          fi
+          python3 bcc2/tests/run_tests.py --suite "$TEST_SUITE" "${reference[@]}" \
+            "$RUNNER_TEMP/bcc2-sdk/BlitzMax" "$RUNNER_TEMP/bcc2-tests"
+      - name: Upload build and test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bcc2-linux-x64-logs
+          path: |
+            ${{ runner.temp }}/bcc2-ci-logs/*.log
+            ${{ runner.temp }}/bcc2-tests/logs/*.log
+          if-no-files-found: ignore

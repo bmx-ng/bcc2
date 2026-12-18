@@ -1,0 +1,29 @@
+name: Compiler CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '30 3 * * 2'
+  workflow_dispatch:
+    inputs:
+      blitzmax_ref:
+        description: Companion blitzmax.mod branch, tag, or commit
+        default: master
+        type: string
+      full:
+        description: Run the extended suite
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  compiler-checks:
+    uses: ./.github/workflows/compiler-ci-linux.yml
+    with:
+      bcc2_repository: ${{ github.repository }}
+      bcc2_ref: ${{ github.sha }}
+      blitzmax_ref: ${{ inputs.blitzmax_ref || 'master' }}
+      suite: ${{ (github.event_name == 'schedule' || inputs.full) && 'full' || 'desktop' }}

@@ -110,3 +110,44 @@ Run its compiler, native-runtime, and real-module checks together with:
 ```sh
 tests/run_numeric_generic_constraint_matrix_regression.sh /path/to/bmk /tmp/numeric-constraint-matrix
 ```
+
+### Compiler CI
+
+Run the same desktop checks used on pushes with a private SDK containing the
+candidate `bin/bcc` and `bin/bmk`. Give each run a new output directory.
+
+```sh
+python3 tests/run_tests.py /path/to/BlitzMax /tmp/bcc2-desktop-results
+```
+
+The desktop suite builds the compiler and LSP test programs and runs the
+desktop, generic, closure, protocol, and incremental build checks, along with
+targeted numeric, reflection, and ORM regressions. The runner prints a summary
+and writes one log per check. Use `--suite full` to include the other shell
+regressions. The full suite reports checks that need a different host,
+`--reference-sdk` for legacy comparisons, or `--esp32` for ESP-IDF checks.
+Run sequentially within each SDK because some tests create temporary modules
+or change SDK configuration.
+
+On Linux x64, bootstrap the SDK with the same checksum-pinned release as CI.
+
+```sh
+tests/bootstrap_linux_ci.sh /tmp/bcc2-sdk ../blitzmax.mod ../bmk2
+mkdir /tmp/bcc2-sdk/BlitzMax/mod/ecs.mod
+git -C ../ecs.mod archive HEAD | tar -xf - -C /tmp/bcc2-sdk/BlitzMax/mod/ecs.mod
+python3 tests/run_tests.py /tmp/bcc2-sdk/BlitzMax /tmp/bcc2-desktop-results
+```
+
+The bootstrap uses the committed `blitzmax.mod` revision from the supplied
+checkout and builds bcc2 and bmk2 before replacing the release binaries. It
+then rebuilds bcc2 with the new pair. Before running the LSP tests, copy
+`ecs.mod` into the SDK's `mod` directory. The workflow uses the pinned ECS
+checkout in `.github/workflows/compiler-ci-linux.yml`. Set `BCC2_CI_SEED_ARCHIVE` to use an
+already downloaded copy of the same archive.
+
+The reusable workflow lives in this repo. The `blitzmax.mod` caller needs that
+workflow on bcc2's `master` branch, so merge the bcc2 CI changes first. Both
+callers test the triggering revision and default to `master` for the companion
+repository. Use manual dispatch to choose a companion ref when testing paired
+changes. The Tuesday run and manual full runs also provision a separate legacy
+SDK for differential checks.
