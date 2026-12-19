@@ -19,7 +19,16 @@ build_and_run()
 	expected=$3
 	shift 3
 	application="$output_root/$case_name"
-	"$bmk_path" makeapp -a -bcc2 -t console "$@" -o "$application" "$fixture_dir/$source_name"
+	build_log="$application.build.log"
+	if ! "$bmk_path" makeapp -a -bcc2 -t console "$@" -o "$application" "$fixture_dir/$source_name" >"$build_log" 2>&1; then
+		cat "$build_log"
+		exit 1
+	fi
+	cat "$build_log"
+	if grep -q 'warning: comparison of distinct pointer types' "$build_log"; then
+		echo "$case_name emitted an incompatible pointer comparison" >&2
+		exit 1
+	fi
 	executable=$application
 	if test -f "$application.exe"
 	then
