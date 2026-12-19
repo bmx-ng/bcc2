@@ -160,6 +160,10 @@ Function Unequal<T>:Int(a:T, b:T)
 	Return a <> b
 End Function
 
+Function CountSetInequalities<T>:Int(iterable:IIterable<T>, concrete:THashSet<T>)
+	Return (iterable <> concrete) + (concrete <> iterable)
+End Function
+
 Function CompareValues<T>:Int(a:T, b:T)
 	Return DefaultComparator_Compare(a, b)
 End Function
@@ -328,6 +332,21 @@ Local treePoints:TTreeSet<SVec2D> = New TTreeSet<SVec2D>(pointOrder)
 If Not treePoints.Add(secondPoint) Or Not treePoints.Add(firstPoint) Or treePoints.Add(New SVec2D(1, 2)) Then Throw "tree set lost vector ordering or equality"
 Local ordered:SVec2D[] = treePoints.ToArray()
 If Not pointOrder.compareCalls Or ordered.Length <> 2 Or ordered[0].x <> 1 Or ordered[1].x <> 2 Then Throw "tree set bypassed the custom vector comparator"
+
+Local otherHashPoints:THashSet<SVec2D> = New THashSet<SVec2D>(pointEquality)
+otherHashPoints.Add(secondPoint)
+If CountSetInequalities<SVec2D>(hashPoints, hashPoints) <> 0 Or CountSetInequalities<SVec2D>(otherHashPoints, hashPoints) <> 2 Then Throw "interface and class references compared incorrectly"
+hashPoints.Complement(otherHashPoints)
+If Not hashPoints.Contains(firstPoint) Then Throw "hash set treated another instance as Self"
+hashPoints.Complement(hashPoints)
+If Not hashPoints.IsEmpty() Then Throw "hash set failed to recognise Self through an Interface"
+
+Local otherTreePoints:TTreeSet<SVec2D> = New TTreeSet<SVec2D>(pointOrder)
+otherTreePoints.Add(secondPoint)
+treePoints.Complement(otherTreePoints)
+If Not treePoints.Contains(firstPoint) Or treePoints.Contains(secondPoint) Then Throw "tree set treated another instance as Self"
+treePoints.Complement(treePoints)
+If Not treePoints.IsEmpty() Then Throw "tree set failed to recognise Self through an Interface"
 
 Local defaultFloatKeys:THashSet<SFloatKey> = New THashSet<SFloatKey>
 Local positiveZero:SFloatKey, negativeZero:SFloatKey
