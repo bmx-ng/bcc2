@@ -3,6 +3,7 @@ SuperStrict
 Framework BRL.StandardIO
 
 Import BRL.Reflection
+Import Collections.HashMap
 
 Function AddReflectionMarker:String(value:String)
 	Return value + "!"
@@ -130,5 +131,35 @@ Local arrayAdapter:TArrayReflectionAdapter<String> = New TArrayReflectionAdapter
 If String(arrayAdapter.RoundTrip("hello")) <> "hello" Then RuntimeError "generic array reflection lost the Object setter or getter"
 Local numbers:Int[1]
 If RoundTripIntArray<Int>(numbers, 42) <> 42 Or numbers[0] <> 42 Then RuntimeError "generic array reflection lost the Int setter overload"
+
+Type TState<T>
+	Field value:T
+	Field revision:Int
+
+	Method Get:T()
+		Return value
+	End Method
+
+	Method Replace:T(input:T, nextRevision:Int)
+		value = input
+		revision = nextRevision
+		Return value
+	End Method
+End Type
+
+Local state:TState<THashMap<String,Int>> = New TState<THashMap<String,Int>>
+state.value = New THashMap<String,Int>
+Local stateType:TTypeId = TTypeId.ForObject(state)
+Local mapType:TTypeId = TTypeId.ForObject(state.Get())
+Local referencedMapGetter:TMethod = stateType.FindMethod("Get")
+If Not referencedMapGetter Or referencedMapGetter.ReturnType() <> mapType Then Throw "generic Get return type was lost in reflection"
+If referencedMapGetter.Invoke(state, Null) <> Object(state.value) Then Throw "reflected generic Get returned a different map"
+
+Local replaceMap:TMethod = stateType.FindMethod("Replace")
+If Not replaceMap Or replaceMap.ReturnType() <> mapType Then Throw "generic Replace was lost in reflection"
+Local replaceArguments:TTypeId[] = replaceMap.ArgTypes()
+If replaceArguments.Length <> 2 Or replaceArguments[0] <> mapType Or replaceArguments[1] <> IntTypeId Then Throw "reflection split a generic type argument at its comma"
+Local replacement:THashMap<String,Int> = New THashMap<String,Int>
+If replaceMap.Invoke(state, [Object(replacement), "7"]) <> Object(replacement) Or state.revision <> 7 Then Throw "reflected generic Replace did not receive both arguments"
 
 Print "bcc2 generic reflection runtime regression passed"
