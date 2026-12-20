@@ -36,6 +36,7 @@ run_configuration()
 	build_and_run "ordinary-$configuration" compiler_closure_capture_runtime.bmx closure-capture-ok "$@"
 	build_and_run "generic-$configuration" compiler_generic_closure_runtime.bmx generic-closure-ok "$@"
 	build_and_run "literal-$configuration" compiler_closure_literal_runtime.bmx closure-ok "$@"
+	build_and_run "bound-method-linkage-$configuration" compiler_bound_method_linkage_runtime.bmx bound-method-linkage-ok "$@"
 }
 
 # Modern NG bmk builds are threaded by default. `-single` selects a single
