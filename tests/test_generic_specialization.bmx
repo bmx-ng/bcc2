@@ -465,12 +465,18 @@ Local multiFileResolver:TGenericSnapshotResolver = New TGenericSnapshotResolver
 multiFileResolver.AddInclude("generic-list.bmx", "Type TArrayList<T>~nField value:T~nMethod First:T()~nReturn value~nEnd Method~nEnd Type")
 multiFileResolver.AddInclude("file1.bmx", "Global list1:TArrayList<String> = New TArrayList<String>")
 multiFileResolver.AddInclude("file2.bmx", "Global list2:TArrayList<String> = New TArrayList<String>")
-multiFileResolver.AddInclude("file3.bmx", "Global list:TArrayList<String> = list1~nlist.value = ~qshared~q~nGlobal first:String = list.First()")
+multiFileResolver.AddInclude("file3.bmx", "Global list:TArrayList<String> = list1~nlist.value = ~qshared~q~nGlobal first:String = list.First()~nlist1 = list2~nlist1 = list2")
 Local multiFileSource:String = "SuperStrict~nInclude ~qgeneric-list.bmx~q~nInclude ~qfile1.bmx~q~nInclude ~qfile2.bmx~q~nInclude ~qfile3.bmx~q"
 Local multiFileCompilation:TCompilerResult = TBlitzMaxCompiler.Compile("three-file-main.bmx", multiFileSource, multiFileResolver, compilerOptions)
 Check(multiFileCompilation.Succeeded() And multiFileCompilation.genericPlan.registry.nodes.length = 1 And multiFileCompilation.genericPlan.units.length = 1, "independent included source files request one application-wide specialization")
 Local multiFileNode:TGenericSpecializationNode = multiFileCompilation.genericPlan.registry.nodes[0]
 Check(multiFileNode.requests.length >= 3 And multiFileCompilation.ir.genericInstances.length = 1, "one canonical IR identity retains the independent request sites")
+Local assignmentRequestCount:Int
+For Local request:TGenericSpecializationRequestSite = EachIn multiFileNode.requests
+	If Not request.source Or request.reason <> GENERIC_REQUEST_TYPE_USE Then Continue
+	If request.source.path = "file3.bmx" And request.source.column = 8 And (request.source.line = 4 Or request.source.line = 5) Then assignmentRequestCount :+ 1
+Next
+Check(assignmentRequestCount = 2, "repeated generic expressions retain distinct line and column information from their Include")
 Check(multiFileCompilation.genericPlan.units[0].ir.fields[0].source.path = "generic-list.bmx" And multiFileCompilation.genericPlan.units[0].ir.methods[0].source.path = "generic-list.bmx", "template substitution preserves declaration provenance from an included source document")
 Local multiFileManifest:String = multiFileCompilation.genericPlan.manifest
 Check(multiFileManifest.Contains("file1.bmx") And multiFileManifest.Contains("file2.bmx") And multiFileManifest.Contains("file3.bmx"), "manifest records request ownership in all three source documents")
