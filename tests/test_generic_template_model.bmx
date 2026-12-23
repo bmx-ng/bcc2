@@ -263,12 +263,15 @@ Check(Not EncodeHistorical(persistedArtifact, 25, reflectionHistoricalDiagnostic
 Local staticMemberArtifact:TGenericTemplateArtifact = New TGenericTemplateArtifact
 staticMemberArtifact.identity = persistedIdentity
 staticMemberArtifact.members = [persistedStatic]
+persistedStatic.isReadOnly = True
 Local staticMemberRevisionDiagnostics:String[]
 staticMemberArtifact.contentRevision = TGenericTemplateArtifactCodec.ComputeContentRevision(staticMemberArtifact, staticMemberRevisionDiagnostics)
 Local staticMemberEncodeDiagnostics:String[]
 Local staticMemberEncoded:String = TGenericTemplateArtifactCodec.Encode(staticMemberArtifact, staticMemberEncodeDiagnostics)
 Local staticMemberDecoded:TGenericTemplateArtifactDecodeResult = TGenericTemplateArtifactCodec.Decode(staticMemberEncoded, staticMemberArtifact.contentRevision)
 Check(staticMemberRevisionDiagnostics.length = 0 And staticMemberEncodeDiagnostics.length = 0 And staticMemberDecoded.Succeeded() And staticMemberDecoded.artifact.members[0].isStatic And staticMemberDecoded.artifact.members[0].identity = "static:count", "format-23 round-trip retains specialization-owned static storage identity")
+Check(staticMemberDecoded.Succeeded() And staticMemberDecoded.artifact.members[0].isReadOnly, "template artifact round-trip retains the ReadOnly field flag")
+persistedStatic.isReadOnly = False
 Local memberStaticHistoricalDiagnostics:String[]
 Check(Not EncodeHistorical(staticMemberArtifact, 22, memberStaticHistoricalDiagnostics).length And memberStaticHistoricalDiagnostics[0].StartsWith("BMXGT143"), "format-22 publication cannot silently discard specialization-owned static storage")
 persistedStatic.kind = TEMPLATE_MEMBER_METHOD
