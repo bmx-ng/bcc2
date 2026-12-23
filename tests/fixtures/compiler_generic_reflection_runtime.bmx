@@ -162,4 +162,38 @@ If replaceArguments.Length <> 2 Or replaceArguments[0] <> mapType Or replaceArgu
 Local replacement:THashMap<String,Int> = New THashMap<String,Int>
 If replaceMap.Invoke(state, [Object(replacement), "7"]) <> Object(replacement) Or state.revision <> 7 Then Throw "reflected generic Replace did not receive both arguments"
 
+Type TReadOnlyReflection
+	Field ReadOnly fixed:Int = 12 { category="fixed" }
+	Field writable:Int
+End Type
+
+Struct SReadOnlyReflection
+	Field ReadOnly fixed:Int = 12
+End Struct
+
+Type TGenericReadOnlyReflection<T>
+	Field writable:T
+	Private
+	Field ReadOnly fixed:T
+End Type
+
+Struct SGenericReadOnlyReflection<T>
+	Field ReadOnly fixed:T
+End Struct
+
+Local readOnlyExample:TReadOnlyReflection = New TReadOnlyReflection
+Local readOnlyType:TTypeId = TTypeId.ForObject(readOnlyExample)
+Local fixedField:TField = readOnlyType.FindField("fixed")
+If Not fixedField.IsReadOnly() Or fixedField.IsPrivate() Or fixedField.GetInt(readOnlyExample) <> 12 Or fixedField.MetaData("category") <> "fixed" Then Throw "ordinary Type lost ReadOnly reflection metadata"
+If readOnlyType.FindField("writable").IsReadOnly() Then Throw "writable ordinary field was marked ReadOnly"
+Local readOnlyStruct:SReadOnlyReflection
+If Not TTypeId.ForName("SReadOnlyReflection").FindField("fixed").IsReadOnly() Then Throw "ordinary Struct lost ReadOnly reflection metadata"
+Local genericReadOnly:TGenericReadOnlyReflection<String> = New TGenericReadOnlyReflection<String>
+Local genericReadOnlyType:TTypeId = TTypeId.ForObject(genericReadOnly)
+Local genericFixed:TField = genericReadOnlyType.FindField("fixed")
+If Not genericFixed.IsReadOnly() Or Not genericFixed.IsPrivate() Then Throw "generic Type lost ReadOnly or Private reflection metadata"
+If genericReadOnlyType.FindField("writable").IsReadOnly() Then Throw "writable generic field was marked ReadOnly"
+Local genericReadOnlyStruct:SGenericReadOnlyReflection<Int>
+If Not TTypeId.ForName("SGenericReadOnlyReflection<int>").FindField("fixed").IsReadOnly() Then Throw "generic Struct lost ReadOnly reflection metadata"
+
 Print "bcc2 generic reflection runtime regression passed"

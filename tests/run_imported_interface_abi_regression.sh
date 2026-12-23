@@ -17,9 +17,10 @@ box_dir="$module_root/box.mod"
 owner_dir="$module_root/owner.mod"
 constructor_dir="$module_root/constructor.mod"
 constructor_child_dir="$module_root/constructorchild.mod"
+private_function_dir="$module_root/privatefunction.mod"
 
 test ! -e "$module_root"
-mkdir -p "$box_dir" "$owner_dir" "$constructor_dir" "$constructor_child_dir" "$output_root"
+mkdir -p "$box_dir" "$owner_dir" "$constructor_dir" "$constructor_child_dir" "$private_function_dir" "$output_root"
 
 cleanup_module()
 {
@@ -40,6 +41,12 @@ constructor_source="$output_root/generic-new-struct-module.bmx"
 sed -e 's/^Import "compiler_generic_new_struct_provider\.bmx"$/Import Bcc2InterfaceAbi.Constructor/' \
 	-e 's/^Import "compiler_generic_inherited_child\.bmx"$/Import Bcc2InterfaceAbi.ConstructorChild/' \
 	"$fixture_dir/compiler_generic_new_struct_runtime.bmx" > "$constructor_source"
+sed '/^SuperStrict$/a\
+Module Bcc2InterfaceAbi.PrivateFunction
+' "$fixture_dir/compiler_private_type_function_base.bmx" > "$private_function_dir/privatefunction.bmx"
+private_function_source="$output_root/private-type-function-module.bmx"
+sed 's/^Import "compiler_private_type_function_base\.bmx"$/Import Bcc2InterfaceAbi.PrivateFunction/' \
+	"$fixture_dir/compiler_private_type_function_app.bmx" > "$private_function_source"
 
 check_output()
 {
@@ -70,6 +77,12 @@ do
 	constructor_application="$output_root/generic-new-struct-module-$mode"
 	"$bmk" makeapp -a -bcc2 "$@" -o "$constructor_application" "$constructor_source"
 	check_output "$constructor_application" generic-struct-new-ok
+	private_function_application="$output_root/private-type-function-source-$mode"
+	"$bmk" makeapp -bcc2 -single "$@" -o "$private_function_application" "$fixture_dir/compiler_private_type_function_app.bmx"
+	check_output "$private_function_application" private-type-function-ok
+	private_function_application="$output_root/private-type-function-module-$mode"
+	"$bmk" makeapp -bcc2 "$@" -o "$private_function_application" "$private_function_source"
+	check_output "$private_function_application" private-type-function-ok
 done
 
 echo "bcc2 imported interface ABI regression passed"
