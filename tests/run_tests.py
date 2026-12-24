@@ -15,6 +15,7 @@ TESTS = Path(__file__).resolve().parent
 DESKTOP = (
     "desktop_validation_matrix",
     "engine_protocol_regression",
+    "locale_regression",
     "generic_production_matrix",
     "closure_production_matrix",
     "generic_incremental_equivalence_regression",
@@ -127,12 +128,19 @@ def main():
         print(f"SKIP {label} ({reason})", flush=True)
 
     unit_sources = sorted((*TESTS.glob("test_*.bmx"), *(TESTS / "lsp").glob("test_*.bmx")))
-    for source in unit_sources:
-        executable = units / source.stem
+    # Standalone module tests follow the same convention as bcc2 units.
+    # Tests needing catalogues or other fixtures use dedicated wrappers.
+    modules = sdk / "mod" / "blitzmax.mod"
+    module_sources = sorted(modules.glob("*.mod/tests/test_*.bmx"))
+    for source in unit_sources + module_sources:
+        label = source.stem
+        if source in module_sources:
+            label = f"blitzmax_{source.parent.parent.stem}_{label}"
+        executable = units / label
         arguments = [executable]
-        if source.stem == "test_lsp_formatting":
+        if label == "test_lsp_formatting":
             arguments.extend(sorted(path for path in (TESTS.parent / "examples").glob("*.bmx") if path.is_file()))
-        check(source.stem, [
+        check(label, [
             [bmk, "makeapp", "-bcc2", "-single", "-r", "-h", "-o", executable, source],
             arguments,
         ], timeout=300, unit=True)

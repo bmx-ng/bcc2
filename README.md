@@ -122,7 +122,13 @@ python3 tests/run_tests.py /path/to/BlitzMax /tmp/bcc2-desktop-results
 
 The desktop suite builds the compiler and LSP test programs and runs the
 desktop, generic, closure, protocol, and incremental build checks, along with
-targeted numeric, reflection, and ORM regressions. The runner prints a summary
+targeted numeric, reflection, and ORM regressions. Both suites also run
+standalone `blitzmax.mod/*/tests/test_*.bmx` programs, including the formatter.
+The locale regression builds `bmxlocale` from source and runs the four locale
+tests with freshly compiled catalogues in the output directory. To run it alone,
+use `tests/run_locale_regression.sh /path/to/BlitzMax/bin/bmk /tmp/locale-results`.
+
+The runner prints a summary
 and writes one log per check. Use `--suite full` to include the other shell
 regressions and the explicit-threading rows of the generic production matrix.
 The full suite reports checks that need a different host,
