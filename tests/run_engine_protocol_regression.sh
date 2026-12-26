@@ -31,11 +31,29 @@ engine_root="$output_root/engine"
 
 mkdir -p "$one_shot_root" "$engine_root"
 
-test "$("$compiler" | tr -d '\r')" = "bcc Release Version 1.06"
-test "$("$compiler" --version | tr -d '\r')" = "bcc Release Version 1.06"
+version_file="$fixture_dir/../../compiler/version.bmx"
+version=$(awk -F '"' '/^Const BCC_VERSION:String = "/ { print $2 }' "$version_file")
+if test -z "$version"
+then
+	echo "Cannot read BCC_VERSION from $version_file" >&2
+	exit 1
+fi
+
+check_version()
+{
+	actual=$("$compiler" "$@" | tr -d '\r')
+	if test "$actual" != "bcc Release Version $version"
+	then
+		echo "Expected 'bcc Release Version $version' from $compiler${1:+ $1}, got '$actual'" >&2
+		exit 1
+	fi
+}
+check_version
+check_version --version
 
 one_shot_output=$("$compiler" \
 	--emit-build \
+	--application-identity application.first --application-cache-tag ba1acf6cd808 \
 	--release \
 	--platform "$target_platform" \
 	--arch "$target_architecture" \
@@ -51,9 +69,10 @@ encode()
 	printf '%s' "$1" | base64 | tr -d '\r\n'
 }
 
-request="compile 1 15"
+request="compile 1 19"
 for argument in \
 	--emit-build \
+	--application-identity application.first --application-cache-tag ba1acf6cd808 \
 	--release \
 	--platform "$target_platform" \
 	--arch "$target_architecture" \
@@ -79,6 +98,20 @@ diff -ru --exclude='*.bmxbuild' "$one_shot_root" "$engine_root"
 sed "s#$one_shot_root#ROOT#g" "$one_shot_root/application.bmxbuild" > "$output_root/one-shot.manifest"
 sed "s#$engine_root#ROOT#g" "$engine_root/application.bmxbuild" > "$output_root/engine.manifest"
 cmp "$output_root/one-shot.manifest" "$output_root/engine.manifest"
+
+# A cache tag is a single bounded filename component in both front ends.
+for tag in 1234 123456789abcd 123456789ab/
+do
+    if "$compiler" --application-cache-tag "$tag" --emit-build --sdk "$sdk_root" -o "$one_shot_root" "$source_path" > "$output_root/bad-tag.out"
+    then
+        echo "Unexpectedly accepted cache tag $tag" >&2
+        exit 1
+    fi
+    grep -q 'Usage:' "$output_root/bad-tag.out"
+    bad_request="compile 3 2 $(encode --application-cache-tag) $(encode "$tag")"
+    printf '%s\nshutdown\n' "$bad_request" | "$compiler" --engine | tr -d '\r' > "$output_root/bad-engine-tag.out"
+    grep -q '^result 3 2 ' "$output_root/bad-engine-tag.out"
+done
 
 # Exercise bounded response framing with a diagnostic larger than the
 # Pub.FreeProcess line buffer used by bmk.

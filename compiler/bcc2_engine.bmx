@@ -189,6 +189,9 @@ Type TBcc2Engine
 					index :+ 1
 					If index >= arguments.length Then Return Failure(output, "Missing application identity.")
 					options.applicationIdentity = arguments[index].ToLower()
+				Case "--application-cache-tag"
+					index :+ 1
+					If index >= arguments.length Or Not options.SetApplicationCacheTag(arguments[index]) Then Return Failure(output, "Expected a 12-digit lowercase hexadecimal application cache tag.")
 				Case "--application-source"
 					options.applicationSourceUnit = True
 					options.applicationBuild = True
