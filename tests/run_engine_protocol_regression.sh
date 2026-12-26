@@ -31,8 +31,25 @@ engine_root="$output_root/engine"
 
 mkdir -p "$one_shot_root" "$engine_root"
 
-test "$("$compiler" | tr -d '\r')" = "bcc Release Version 1.06"
-test "$("$compiler" --version | tr -d '\r')" = "bcc Release Version 1.06"
+version_file="$fixture_dir/../../compiler/version.bmx"
+version=$(awk -F '"' '/^Const BCC_VERSION:String = "/ { print $2 }' "$version_file")
+if test -z "$version"
+then
+	echo "Cannot read BCC_VERSION from $version_file" >&2
+	exit 1
+fi
+
+check_version()
+{
+	actual=$("$compiler" "$@" | tr -d '\r')
+	if test "$actual" != "bcc Release Version $version"
+	then
+		echo "Expected 'bcc Release Version $version' from $compiler${1:+ $1}, got '$actual'" >&2
+		exit 1
+	fi
+}
+check_version
+check_version --version
 
 one_shot_output=$("$compiler" \
 	--emit-build \
