@@ -1095,6 +1095,15 @@ Check(sourceArgumentInterfaceCompilation.Succeeded() And sourceArgumentInterface
 Local sourceArgumentInterfaceAbi:String = String(sourceArgumentInterfaceCompilation.genericPlan.runtimeArgumentSymbols.ValueForKey(sourceArgumentInterfaceCompilation.analysis.model.globalScope.LookupLocal("TComparedKey")[0]))
 Local sourceArgumentInterfaceUnit:TCompilerGenericUnit = sourceArgumentInterfaceCompilation.genericPlan.units[0]
 Check(AppearsBefore(sourceArgumentInterfaceUnit.implementation, "struct " + sourceArgumentInterfaceAbi + "_obj;", "struct " + sourceArgumentInterfaceUnit.specialization.readableAbiName + "_methods {"), "standalone generic Interface units forward ordinary Type arguments before method-table prototypes give their C tags prototype scope")
+Local nestedClassSource:String = "SuperStrict~nType TKeyBox<T>~nField value:T~nEnd Type~nInterface IKeyOrder<T>~nMethod Compare:Int(a:T,b:T)~nEnd Interface~nGlobal order:IKeyOrder<TKeyBox<Int>>"
+Local nestedClassCompilation:TCompilerResult = TBlitzMaxCompiler.Compile("generic-interface-class-argument.bmx", nestedClassSource, Null, compilerOptions)
+Check(nestedClassCompilation.Succeeded(), "generic class in interface parameters: " + CompilationSummary(nestedClassCompilation))
+Local nestedOrderUnit:TCompilerGenericUnit
+Local nestedKeyUnit:TCompilerGenericUnit
+For Local unit:TCompilerGenericUnit = EachIn nestedClassCompilation.genericPlan.units
+	If unit.ir.isInterface Then nestedOrderUnit = unit Else nestedKeyUnit = unit
+Next
+Check(nestedOrderUnit And nestedKeyUnit And AppearsBefore(nestedOrderUnit.implementation, "struct " + nestedKeyUnit.specialization.readableAbiName + "_obj;", "struct " + nestedOrderUnit.specialization.readableAbiName + "_methods {"), "generic class arguments have file scope before interface method prototypes")
 Local structReturningInterfaceSource:String = "SuperStrict~nStruct SInterfaceValue<T>~nField value:T~nEnd Struct~nInterface IStructIterator<T>~nMethod Current:T()~nEnd Interface~nGlobal structIterator:IStructIterator<SInterfaceValue<Int>>"
 Local structReturningInterfaceCompilation:TCompilerResult = TBlitzMaxCompiler.Compile("generic-interface-struct-result.bmx", structReturningInterfaceSource, Null, compilerOptions)
 Local structReturningInterfaceUnit:TCompilerGenericUnit

@@ -3,4 +3,4 @@
 
 SuperStrict
 
-Const BCC_VERSION:String = "1.07"
+Const BCC_VERSION:String = "1.08"

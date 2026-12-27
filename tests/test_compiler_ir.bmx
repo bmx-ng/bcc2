@@ -1369,6 +1369,19 @@ Local win64StdCallDiagnostics:TCompilerDiagnostic[]
 Local win64StdCallC:String = TBlitzMaxCompiler.EmitRuntimeC(win64StdCall, win64StdCallDiagnostics)
 Check(win64StdCall.Succeeded() And win64StdCallDiagnostics.length = 0 And Contains(win64StdCallC, "__stdcall native_add(") And Contains(win64StdCallC, "(__stdcall *acme_stdcall_NativeCallback)("), "Win32/x64 retains the declared ABI contract even though the native x64 ABI is unified")
 
+Local callbackTagSource:String = "SuperStrict~nType TCallbacks~nField notify(value:Int) ~qwin32~q~nField plain:WParam(value:Int)~nField word:WParam(value:Int) ~qwin32~q~nField number:Int(cookie:WParam) ~qwin32~q~nField address:WParam Ptr() ~qwin32~q~nField events(value:Int) ~qwin32~q[]~nFunction Install(handler(value:Int) ~qwin32~q)~nEnd Function~nFunction Reset() StdCall~nEnd Function~nFunction Factory:Int(value:Int) ~qwin32~q(seed:Int)~nReturn Null~nEnd Function~nEnd Type~nGlobal callbacks:TCallbacks = New TCallbacks"
+For Local callbackOptions:TCompilerOptions = EachIn [win32StdCallOptions, win64StdCallOptions]
+	Local callbackTags:TCompilerResult = TBlitzMaxCompiler.Compile("callback-tags.bmx", callbackTagSource, stdcallResolver, callbackOptions)
+	Local callbackDiagnostics:TCompilerDiagnostic[]
+	Local callbackC:String = TBlitzMaxCompiler.EmitRuntimeC(callbackTags, callbackDiagnostics)
+	Check(callbackTags.Succeeded() And callbackDiagnostics.length = 0, "compile Windows callback metadata on " + callbackOptions.targetArchitecture)
+	Check(Contains(callbackC, "BBDEBUGDECL_FIELD, ~qnotify~q, ~q(i)!W~q") And Contains(callbackC, "BBDEBUGDECL_TYPEFUNCTION, ~qReset~q, ~q()!W~q"), "void stdcall callbacks and routines have empty reflected returns")
+	Check(Contains(callbackC, "BBDEBUGDECL_FIELD, ~qplain~q, ~q(i)W~q") And Contains(callbackC, "BBDEBUGDECL_FIELD, ~qword~q, ~q(i)W!W~q"), "WParam returns remain distinct from the stdcall marker")
+	Check(Contains(callbackC, "BBDEBUGDECL_FIELD, ~qnumber~q, ~q(W)i!W~q") And Contains(callbackC, "BBDEBUGDECL_FIELD, ~qaddress~q, ~q()*W!W~q"), "WParam arguments and pointer returns retain their type tags")
+	Check(Contains(callbackC, "BBDEBUGDECL_FIELD, ~qevents~q, ~q[](i)!W~q") And Contains(callbackC, "BBDEBUGDECL_TYPEFUNCTION, ~qInstall~q, ~q((i)!W)~q"), "nested and array stdcall callbacks keep void return tags")
+	Check(Contains(callbackC, "BBDEBUGDECL_TYPEFUNCTION, ~qFactory~q, ~q(i)(i)i!W!C~q"), "a cdecl factory preserves the returned callback's stdcall marker")
+Next
+
 Local nativeInterfaceSource:String = "SuperStrict~nModule Acme.NativeInterface~nExtern ~qWin32~q~nInterface IUnknown_~nMethod QueryInterface:Int(riid:Byte Ptr,value:IUnknown_ Var)~nMethod AddRef:Int()~nMethod Release_:Int()~nEnd Interface~nInterface IDispatch_ Extends IUnknown_~nMethod GetTypeInfoCount:Int(value:Int Var)~nEnd Interface~nEnd Extern~nFunction AddReference:Int(value:IUnknown_)~nReturn value.AddRef()~nEnd Function~nFunction TypeInfoCount:Int(value:IDispatch_)~nLocal count:Int~nvalue.GetTypeInfoCount(count)~nReturn count~nEnd Function~nFunction AsUnknown:IUnknown_(value:IDispatch_)~nReturn value~nEnd Function~nFunction EmptyUnknown:IUnknown_()~nReturn Null~nEnd Function"
 Local nativeInterface:TCompilerResult = TBlitzMaxCompiler.Compile("/sdk/mod/acme.mod/nativeinterface.mod/nativeinterface.bmx", nativeInterfaceSource, stdcallResolver, win32StdCallOptions)
 Local nativeInterfaceRuntimeDiagnostics:TCompilerDiagnostic[]
