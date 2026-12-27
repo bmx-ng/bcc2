@@ -29,6 +29,12 @@ build_and_run()
 		echo "$case_name emitted an incompatible pointer comparison" >&2
 		exit 1
 	fi
+	# Older GCC and Clang can link a prototype-scoped struct tag despite
+	# treating the interface slot and its call helper as different types.
+	if grep -E 'warning:.*bmx_gen_.*(will not be visible|declared inside parameter list)|warning:.*incompatible pointer type.*bmx_gen_' "$build_log"; then
+		echo "$case_name emitted incompatible generic declarations" >&2
+		exit 1
+	fi
 	executable=$application
 	if test -f "$application.exe"
 	then
@@ -55,6 +61,7 @@ run_configuration()
 	build_and_run "string-operations-$configuration" compiler_generic_string_operations_runtime.bmx "root|tail|2|114|alue|1|42" "$@"
 	build_and_run "struct-new-$configuration" compiler_generic_new_struct_runtime.bmx generic-struct-new-ok "$@"
 	build_and_run "struct-comparison-$configuration" compiler_struct_comparison_runtime.bmx struct-comparison-ok "$@"
+	build_and_run "interface-class-$configuration" compiler_generic_interface_class_runtime.bmx generic-interface-class-ok "$@"
 	build_and_run "array-methods-$configuration" compiler_generic_array_methods_runtime.bmx "alpha|charlie|1|3|3|1|3" "$@"
 	build_and_run "pointer-index-$configuration" compiler_generic_pointer_index_runtime.bmx generic-pointer-index-ok "$@"
 	build_and_run "linkedlist-$configuration" linkedlist_pilot.bmx "linkedlist-pilot-ok" "$@"
