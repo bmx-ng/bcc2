@@ -40,12 +40,10 @@ BBINT validate_wide_struct_reflection(void) {
 			continue;
 		}
 		if (decl->kind == BBDEBUGDECL_TYPEMETHOD) {
-			if (!decl->func_ptr || !decl->name || !decl->type_tag) return reflection_failure();
+			if (!decl->func_ptr || !decl->name || !decl->type_tag || !decl->reflection_wrapper) return reflection_failure();
 			if (strcmp(decl->name, "Apply") == 0) {
-				if (decl->reflection_wrapper) return reflection_failure();
+				if (strcmp(decl->type_tag, "((i)i,i)i") != 0) return reflection_failure();
 				++callable_method_count;
-			} else if (!decl->reflection_wrapper) {
-				return reflection_failure();
 			}
 			++method_count;
 			continue;
