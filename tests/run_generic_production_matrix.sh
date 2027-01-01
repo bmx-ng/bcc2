@@ -53,6 +53,7 @@ run_configuration()
 	configuration=$1
 	shift
 	build_and_run "composition-$configuration" compiler_generic_composition_matrix_runtime.bmx generic-composition-matrix-runtime-ok "$@"
+	build_and_run "method-imported-base-$configuration" compiler_generic_method_imported_base_runtime.bmx generic-method-imported-base-ok "$@"
 	build_and_run "boundary-$configuration" compiler_generic_boundary_stress_runtime.bmx generic-boundary-stress-ok "$@"
 	build_and_run "statements-$configuration" generic_statement_boundaries.bmx "bcc2 generic statement boundaries ok" "$@"
 	build_and_run "lifecycle-$configuration" generic_lifecycle_boundaries.bmx "bcc2 generic lifecycle boundaries ok" "$@"
