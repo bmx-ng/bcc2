@@ -69,4 +69,13 @@ Local root:TRootGenericObjectOverride<Int> = New TRootGenericObjectOverride<Int>
 Local rootObject:Object = root
 If root.ToString() <> "root generic" Or rootObject.ToString() <> "root generic" Then RuntimeError "root generic override"
 
+Local explicitRoot:TExplicitRoot = New TExplicitRoot
+Local explicitObject:Object = explicitRoot
+If explicitRoot.Record<Int>(42) <> 42 Or explicitObject.ToString() <> "count=2" Then RuntimeError "explicit Object base"
+
+Local explicitBox:TExplicitGenericRoot<String> = New TExplicitGenericRoot<String>
+explicitBox.item = "stored"
+Local boxedObject:Object = explicitBox
+If explicitBox.item <> "stored" Or Not boxedObject.ToString().StartsWith("explicit:") Then RuntimeError "explicit generic Object base"
+
 Print "generic Object overrides passed"

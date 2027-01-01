@@ -62,3 +62,24 @@ Type TRootGenericObjectOverride<T>
 		Return "root generic"
 	End Method
 End Type
+
+Type TExplicitRoot Extends Object
+	Field count:Int = 1
+
+	Method Record<T>:T(item:T)
+		count :+ 1
+		Return item
+	End Method
+
+	Method ToString:String() Override
+		Return "count=" + count
+	End Method
+End Type
+
+Type TExplicitGenericRoot<T> Extends Object
+	Field item:T
+
+	Method ToString:String() Override
+		Return "explicit:" + Super.ToString()
+	End Method
+End Type
