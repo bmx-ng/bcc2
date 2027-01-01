@@ -17,6 +17,7 @@ DESKTOP = (
     "engine_protocol_regression",
     "locale_regression",
     "generic_production_matrix",
+    "generic_object_override_regression",
     "closure_production_matrix",
     "generic_incremental_equivalence_regression",
     "generic_reflection_runtime_regression",
