@@ -1,6 +1,6 @@
 # Generic template lowering coverage audit
 
-This inventory compares the bound kinds in `language.mod/semantic_model.bmx`, the typed IR in `compiler.mod/ir_model.bmx`, and the builder, codec, specialization lowerer, and C emitter in `compiler.mod/generic_specialization.bmx` and `language.mod/generic_template_codec.bmx`. It describes format 35 and the accompanying compiler changes. Raw pointer indexing uses the existing element node, and an explicitly bound generic Method reference uses the existing call and closure records. Format 35 adds an initialized receiver capture for computed bound Method references and publishes ordinary Interface slot layouts with inherited descriptors; format 34 artifacts remain readable.
+This inventory compares the bound kinds in `language.mod/semantic_model.bmx`, the typed IR in `compiler.mod/ir_model.bmx`, and the template codec in `language.mod/generic_template_codec.bmx`, and the builder, specialization lowerer and C emitter in `compiler.mod` (`generic_template_builder.bmx`, `generic_specialization_lowering.bmx` and `generic_c_*.bmx`). It describes format 35 and the accompanying compiler changes. Raw pointer indexing uses the existing element node, and an explicitly bound generic Method reference uses the existing call and closure records. Format 35 adds an initialized receiver capture for computed bound Method references and publishes ordinary Interface slot layouts with inherited descriptors; format 34 artifacts remain readable.
 
 | Bound operation | Template representation | Current limit |
 | --- | --- | --- |
