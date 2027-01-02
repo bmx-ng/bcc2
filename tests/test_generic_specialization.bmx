@@ -253,6 +253,8 @@ Check(artifactDiagnostics.length = 0 And artifact And artifact.members.length = 
 Check(artifact.members[0].semanticType.CanonicalName() = "!type:0" And artifact.members[1].body.children[0].children[0].valueText = "value", "artifact retains parameter identity and bound method member reference")
 Local displayCaseArtifact:TGenericTemplateArtifact = ListArtifact("Collections.Core", "revision")
 Local normalizedCaseArtifact:TGenericTemplateArtifact = ListArtifact("collections.core", "revision")
+Check(TGenericCTypes.ArrayElementEncoding(Builtin("LParam")) = "x" And TGenericCTypes.ArrayElementEncoding(Builtin("WParam")) = "w", "Windows parameter arrays use the same element tags in generic and ordinary code")
+
 Local displayCaseKey:TCanonicalSpecializationKey = New TCanonicalSpecializationKey
 displayCaseKey.templateIdentity = displayCaseArtifact.identity
 displayCaseKey.typeArguments = [Builtin("String")]

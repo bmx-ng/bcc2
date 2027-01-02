@@ -92,6 +92,7 @@ Local factory:TConstrainedFactory = New TConstrainedFactory
 Local plainItem:TCreatedItem = factory.CreateItem<TCreatedItem>()
 If plainItem.count <> 1 Then RuntimeError "constraint method skipped or repeated"
 Local custom:TCustomItem = factory.CreateItem<TCustomItem>()
+If custom.parent <> factory Then RuntimeError "constraint field write lost declaring type"
 If custom.count <> 10 Then RuntimeError "constraint method lost override"
 Local initializer:TInitializer<TCreatedItem> = New TInitializer<TCreatedItem>
 initializer.Initialize(custom)
