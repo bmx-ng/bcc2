@@ -92,6 +92,17 @@ Check(nativeDirective <> Null And nativeDirective.isNativeImport And nativeDirec
 Local includeDirective:TIncludeDirectiveSyntax = TIncludeDirectiveSyntax(dependencyResult.syntaxTree.root.members[4])
 Check(includeDirective <> Null And includeDirective.pathText = "parts/shared.bmx", "Include source target")
 
+For Local directive:String = EachIn ["Module", "Import", "Framework"]
+	For Local badName:String = EachIn ["Test", ".Test", "Test.", "Test..Core", "Test Core", "Bad-Name.Core", "Test.Core Extra"]
+		Local badModule:TParseResult = TBlitzMaxParser.ParseText(directive + " " + badName, "bad-module.bmx")
+		Check(badModule.syntaxTree.diagnostics.length = 1 And badModule.syntaxTree.diagnostics[0].code = "BMX2444", directive + " rejects " + badName)
+	Next
+	For Local qualifiedName:String = EachIn ["Test.Core", "Test.Nested.Core", "CaH.MaxGUI.Scintilla2.Scintilla"]
+		Local qualifiedModule:TParseResult = TBlitzMaxParser.ParseText(directive + " " + qualifiedName, "qualified-module.bmx")
+		Check(qualifiedModule.syntaxTree.diagnostics.length = 0, directive + " accepts " + qualifiedName)
+	Next
+Next
+
 Local missingDependencyTarget:TParseResult = TBlitzMaxParser.ParseText("Include missing.bmx", "bad-include.bmx")
 Check(missingDependencyTarget.syntaxTree.diagnostics.length = 1 And missingDependencyTarget.syntaxTree.diagnostics[0].code = "BMX2442", "Include requires quoted path")
 
