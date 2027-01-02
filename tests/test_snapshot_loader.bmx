@@ -386,8 +386,8 @@ Local callableGlobalInterfaceAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.Buil
 Check(callableGlobalInterfaceAnalysis.model.diagnostics.length = 0, "imported callable Global diagnostics")
 Local importedCallableGlobal:TSymbol = callableGlobalInterfaceAnalysis.model.ImportedScope("callable.globals").LookupLocal("ActiveCompare")[0]
 Check(importedCallableGlobal.kind = SYMBOL_GLOBAL And TCallableSemanticType(importedCallableGlobal.declaredType) <> Null And importedCallableGlobal.externalName = "callable_globals_ActiveCompare", "imported callable Global retains storage kind, callable type, and ABI name")
-resolver.AddInterface("bad-callable.api", "sdk/bad-callable.api.i", "superstrict~nSortList%(compareFunc%(left:Object,right:Object)=~qmissing_CompareObjects~q)=~qbad_callable_SortList~q")
-Local badCallableInterfaceAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.BuildAndAnalyze("src/bad-callable-default-import.bmx", "SuperStrict~nImport bad-callable.api", resolver, options)
+resolver.AddInterface("bad_callable.api", "sdk/bad_callable.api.i", "superstrict~nSortList%(compareFunc%(left:Object,right:Object)=~qmissing_CompareObjects~q)=~qbad_callable_SortList~q")
+Local badCallableInterfaceAnalysis:TLanguageAnalysis = TBlitzMaxLanguage.BuildAndAnalyze("src/bad-callable-default-import.bmx", "SuperStrict~nImport bad_callable.api", resolver, options)
 Check(HasDiagnostic(badCallableInterfaceAnalysis.model.diagnostics, "BMX3611"), "an unresolved quoted ABI name is not accepted as an imported callable default")
 Check(TStaticArraySemanticType(importedStaticField.declaredType).length = 16, "imported StaticArray field length")
 resolver.AddInterface("fixed.api", "sdk/fixed.api.i", "superstrict~nSCell^Null{~n.value%&~n}S=~qfixed_api_SCell~q~nFill%(values%&[4],cells:SCell&[2])=~qfixed_api_Fill~q~nTStaticOwner^Object{~n-Size%(values%&[4])=~qfixed_api_TStaticOwner_Size~q~n}=~qfixed_api_TStaticOwner~q")
