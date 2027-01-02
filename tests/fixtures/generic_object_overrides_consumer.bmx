@@ -78,4 +78,30 @@ explicitBox.item = "stored"
 Local boxedObject:Object = explicitBox
 If explicitBox.item <> "stored" Or Not boxedObject.ToString().StartsWith("explicit:") Then RuntimeError "explicit generic Object base"
 
+Type TCustomItem Extends TCreatedItem Implements ICreatedItem
+	Method Choose:Int(n:Int) Override
+		Return 3
+	End Method
+
+	Method OnCreate() Override
+		count :+ 10
+	End Method
+End Type
+
+Local factory:TConstrainedFactory = New TConstrainedFactory
+Local plainItem:TCreatedItem = factory.CreateItem<TCreatedItem>()
+If plainItem.count <> 1 Then RuntimeError "constraint method skipped or repeated"
+Local custom:TCustomItem = factory.CreateItem<TCustomItem>()
+If custom.count <> 10 Then RuntimeError "constraint method lost override"
+Local initializer:TInitializer<TCreatedItem> = New TInitializer<TCreatedItem>
+initializer.Initialize(custom)
+If custom.count <> 20 Then RuntimeError "constraint parameter lost virtual dispatch"
+InitializeItem<TCustomItem>(custom)
+If custom.count <> 30 Then RuntimeError "interface constraint used the wrong slot"
+
+If ChooseItem<TCustomItem,Int>(custom, 42) <> 3 Then RuntimeError "constrained overload lost override"
+If ChooseItem<TCustomItem,String>(custom, "x") <> 2 Then RuntimeError "constrained overload lost base method"
+
+If DescribeItem<TObjectOverrideBase>(child) <> "child" Then RuntimeError "Object constraint lost override"
+
 Print "generic Object overrides passed"
