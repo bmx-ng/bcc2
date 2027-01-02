@@ -1382,6 +1382,18 @@ For Local callbackOptions:TCompilerOptions = EachIn [win32StdCallOptions, win64S
 	Check(Contains(callbackC, "BBDEBUGDECL_TYPEFUNCTION, ~qFactory~q, ~q(i)(i)i!W!C~q"), "a cdecl factory preserves the returned callback's stdcall marker")
 Next
 
+For Local castOptions:TCompilerOptions = EachIn [win32StdCallOptions, win64StdCallOptions]
+	For Local integerType:String = EachIn ["Byte", "Short", "Int", "UInt", "Long", "ULong", "LongInt", "ULongInt"]
+		Local pointerSource:String = "SuperStrict~nFunction AsPointer:Byte Ptr(n:" + integerType + ")~nReturn Byte Ptr(n)~nEnd Function"
+		Local pointerResult:TCompilerResult = TBlitzMaxCompiler.Compile("integer-pointer.bmx", pointerSource, stdcallResolver, castOptions)
+		Local pointerDiagnostics:TCompilerDiagnostic[]
+		Local pointerC:String = TBlitzMaxCompiler.EmitRuntimeC(pointerResult, pointerDiagnostics)
+		Local intermediate:String = "uintptr_t"
+		If integerType = "Int" Or integerType = "Long" Or integerType = "LongInt" Then intermediate = "intptr_t"
+		Check(pointerResult.Succeeded() And Not pointerDiagnostics.length And Contains(pointerC, "return ((BBBYTE *)((" + intermediate + ")(bmx_p0_n)));"), integerType + " to pointer on " + castOptions.targetArchitecture + " uses " + intermediate + " " + CompilerDiagnosticSummary(pointerResult))
+	Next
+Next
+
 Local winParamSource:String = "SuperStrict~nType TBase~nField oldCursor:LParam~nField word:WParam~nEnd Type~nType TTextArea Extends TBase~nEnd Type~nType TEditor Extends TTextArea~nField after:Int~nMethod SetValue<T>:T(value:T)~nafter = 42~nReturn value~nEnd Method~nEnd Type~nLocal editor:TEditor = New TEditor~nLocal v:Int = editor.SetValue<Int>(17)"
 For Local paramOptions:TCompilerOptions = EachIn [win32StdCallOptions, win64StdCallOptions]
 	Local paramResult:TCompilerResult = TBlitzMaxCompiler.Compile("win-params.bmx", winParamSource, stdcallResolver, paramOptions)
