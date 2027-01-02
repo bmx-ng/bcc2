@@ -1382,6 +1382,24 @@ For Local callbackOptions:TCompilerOptions = EachIn [win32StdCallOptions, win64S
 	Check(Contains(callbackC, "BBDEBUGDECL_TYPEFUNCTION, ~qFactory~q, ~q(i)(i)i!W!C~q"), "a cdecl factory preserves the returned callback's stdcall marker")
 Next
 
+Local winParamSource:String = "SuperStrict~nType TBase~nField oldCursor:LParam~nField word:WParam~nEnd Type~nType TTextArea Extends TBase~nEnd Type~nType TEditor Extends TTextArea~nField after:Int~nMethod SetValue<T>:T(value:T)~nafter = 42~nReturn value~nEnd Method~nEnd Type~nLocal editor:TEditor = New TEditor~nLocal v:Int = editor.SetValue<Int>(17)"
+For Local paramOptions:TCompilerOptions = EachIn [win32StdCallOptions, win64StdCallOptions]
+	Local paramResult:TCompilerResult = TBlitzMaxCompiler.Compile("win-params.bmx", winParamSource, stdcallResolver, paramOptions)
+	Check(paramResult.Succeeded() And paramResult.genericPlan And paramResult.genericPlan.units.length = 1, "generic method inherits Windows parameters on " + paramOptions.targetArchitecture + " " + CompilerDiagnosticSummary(paramResult))
+	Local paramUnit:TCompilerGenericUnit = paramResult.genericPlan.units[0]
+	Local paramC:String = paramUnit.declarations + paramUnit.implementation
+	Check(Contains(paramC, "    intptr_t ") And Contains(paramC, "_oldcursor;") And Contains(paramC, "    uintptr_t ") And Contains(paramC, "_word;") And Contains(paramC, "_after = 42;"), "inherited LParam and WParam retain signed and unsigned pointer widths before subclass fields")
+
+	' Simulate an unknown ABI without requiring a real type to remain unsupported.
+	Local cursorType:TTemplateTypeReference = paramUnit.ir.specialization.artifact.containingFields[0].semanticType
+	Local originalName:String = cursorType.symbolName
+	cursorType.symbolName = "UnknownParam"
+	Local ownerDiagnostics:TCompilerDiagnostic[]
+	TGenericCRoutines.EmitRoutineOwnerDeclaration(paramUnit.ir, ownerDiagnostics)
+	cursorType.symbolName = originalName
+	Check(ownerDiagnostics.length = 1 And ownerDiagnostics[0].code = "BMXC3065" And ownerDiagnostics[0].line = 10 And Contains(ownerDiagnostics[0].message.ToLower(), "teditor.setvalue") And Contains(ownerDiagnostics[0].message.ToLower(), "oldcursor") And Contains(ownerDiagnostics[0].message, "UnknownParam"), "unsupported owner field identifies the method, field and type")
+Next
+
 Local nativeInterfaceSource:String = "SuperStrict~nModule Acme.NativeInterface~nExtern ~qWin32~q~nInterface IUnknown_~nMethod QueryInterface:Int(riid:Byte Ptr,value:IUnknown_ Var)~nMethod AddRef:Int()~nMethod Release_:Int()~nEnd Interface~nInterface IDispatch_ Extends IUnknown_~nMethod GetTypeInfoCount:Int(value:Int Var)~nEnd Interface~nEnd Extern~nFunction AddReference:Int(value:IUnknown_)~nReturn value.AddRef()~nEnd Function~nFunction TypeInfoCount:Int(value:IDispatch_)~nLocal count:Int~nvalue.GetTypeInfoCount(count)~nReturn count~nEnd Function~nFunction AsUnknown:IUnknown_(value:IDispatch_)~nReturn value~nEnd Function~nFunction EmptyUnknown:IUnknown_()~nReturn Null~nEnd Function"
 Local nativeInterface:TCompilerResult = TBlitzMaxCompiler.Compile("/sdk/mod/acme.mod/nativeinterface.mod/nativeinterface.bmx", nativeInterfaceSource, stdcallResolver, win32StdCallOptions)
 Local nativeInterfaceRuntimeDiagnostics:TCompilerDiagnostic[]

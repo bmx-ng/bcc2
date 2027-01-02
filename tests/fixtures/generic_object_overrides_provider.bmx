@@ -89,12 +89,15 @@ End Type
 Type TConstrainedFactory Extends TStringBuilder
 	Method CreateItem<T>:T() Where T Extends TCreatedItem
 		Local item:T = New T()
+		item.parent = Self
+		If item.parent <> Self Then RuntimeError "constraint field read failed"
 		item.OnCreate()
 		Return item
 	End Method
 End Type
 
 Type TCreatedItem
+	Field parent:TConstrainedFactory
 	Field count:Int
 
 	Method Choose:Int(n:Int)
